@@ -1,0 +1,656 @@
+{
+  "product": "coffee",
+  "schema_id_prefix": "origin.coffee.",
+  "supplier_types": [
+    {
+      "label": "farmer",
+      "description": "Smallholder who grows, picks, dries and hulls coffee and delivers the green coffee to the exporter."
+    },
+    {
+      "label": "lab",
+      "description": "Accredited laboratory that tests samples of harvests and lots, e.g. for pesticide residues and ochratoxin A."
+    }
+  ],
+  "modules": [
+    {
+      "id": "farm",
+      "audience": "farmer",
+      "description": "Plots, harvests, samples and deliveries, recorded by the farmers themselves at the farm.",
+      "event_types": ["plot_registered", "harvest_recorded", "sample_taken", "delivery_dispatched"]
+    },
+    {
+      "id": "intake",
+      "audience": "exporter",
+      "description": "Certificates of the plots, receipt of the deliveries, lots, their quality and samples, recorded by the exporter.",
+      "event_types": [
+        "farm_certificate_recorded",
+        "delivery_received",
+        "lot_opened",
+        "lot_assembled",
+        "quality_assessed",
+        "lot_sample_taken"
+      ]
+    },
+    {
+      "id": "lab",
+      "audience": "lab",
+      "description": "Results for samples of harvests and lots, e.g. pesticide residues and ochratoxin A, recorded by the laboratory.",
+      "event_types": ["lab_result_recorded", "lot_lab_result_recorded"]
+    },
+    {
+      "id": "export",
+      "audience": "exporter",
+      "description": "Booking, container loading, EUDR due diligence statement and departure of the shipment, recorded by the exporter.",
+      "event_types": ["shipment_booked", "container_loaded", "due_diligence_submitted", "shipment_departed"]
+    }
+  ],
+  "event_types": {
+    "plot_registered": {
+      "description": "Recorded by the farmer once per plot before its first harvest. The plot is the unit of origin for the EU Deforestation Regulation (EUDR): every harvest refers to it, and its geolocation and land use prove deforestation-free production. A farm usually has 1–3 plots.",
+      "fields": [
+        {
+          "key": "plot_id",
+          "type": "id",
+          "prefix": "PLOT",
+          "required": true,
+          "description": "Identifier of the plot, unique within the supply chain."
+        },
+        {
+          "key": "farm_code",
+          "type": "text",
+          "description": "Code of the farm as used by the exporter, if any. The farmer's company itself is known from the author of the record."
+        },
+        {
+          "key": "geolocation",
+          "type": "geo_point",
+          "required": true,
+          "description": "Location of the plot (WGS 84). Required by the EUDR. Plots of one farm usually lie within a few kilometres of each other; for robusta from Dak Lak, Vietnam, around latitude 12–13.5 and longitude 107.5–109."
+        },
+        {
+          "key": "area_ha",
+          "type": "area_ha",
+          "required": true,
+          "description": "Size of the plot in hectares. Smallholder plots are typically 0.5–3 ha; yield per hectare and season rarely exceeds 3000 kg of green coffee."
+        },
+        {
+          "key": "land_use_since",
+          "type": "date",
+          "required": true,
+          "description": "Date since which the plot has been used for agriculture. Must be on or before 2020-12-31 (EUDR cut-off date); a later date indicates possible deforestation."
+        },
+        {
+          "key": "country",
+          "type": "country",
+          "required": true,
+          "description": "Country of the plot as ISO 3166-1 alpha-2 code, e.g. VN."
+        }
+      ]
+    },
+    "harvest_recorded": {
+      "description": "Recorded by the farmer for the coffee of one picking on a registered plot, once it has been dried and hulled at the farm. All weights from the harvest to the container are green coffee. Usually 2–4 harvests per plot and season; each harvest is followed by exactly one delivery to the exporter within about a week.",
+      "fields": [
+        {
+          "key": "harvest_id",
+          "type": "id",
+          "prefix": "HRV",
+          "required": true,
+          "description": "Identifier of the harvest, unique within the supply chain."
+        },
+        {
+          "key": "plot_id",
+          "type": "ref",
+          "ref": "plot_registered/plot_id",
+          "required": true,
+          "description": "Plot the coffee was picked on. Must be a plot of the same farmer, registered before the harvest."
+        },
+        {
+          "key": "harvested_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the coffee was picked; the EUDR requires the date or time range of production. Not before the plot is farmed (land_use_since), not in the future and not after the delivery of the harvest."
+        },
+        {
+          "key": "variety",
+          "type": "enum",
+          "values": ["robusta", "arabica"],
+          "required": true,
+          "description": "Coffee species. Dak Lak grows almost exclusively robusta."
+        },
+        {
+          "key": "processing",
+          "type": "enum",
+          "values": ["natural", "washed", "honey"],
+          "description": "Post-harvest processing. Natural is most common for robusta, washed and honey are rarer."
+        },
+        {
+          "key": "quantity_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Weight of the green coffee from this harvest in kilograms, after drying and hulling; roughly one fifth of the fresh cherries picked. Typically 300–1500 kg per harvest; together with the plot area it should stay below about 3000 kg per hectare and season."
+        }
+      ]
+    },
+    "sample_taken": {
+      "description": "Recorded by the farmer when taking a sample of a harvest for a laboratory, e.g. for a pesticide residue test requested by the exporter. The farmer hands the sample to the laboratory with a slip showing the sample identifier; the laboratory records its result with that identifier. Several samples per harvest are possible; most harvests have none.",
+      "fields": [
+        {
+          "key": "sample_id",
+          "type": "id",
+          "prefix": "SMP",
+          "check_char": true,
+          "required": true,
+          "description": "Identifier of the sample, unique within the supply chain. Ends with a check character so that typing errors of the laboratory are caught on entry."
+        },
+        {
+          "key": "harvest_id",
+          "type": "ref",
+          "ref": "harvest_recorded/harvest_id",
+          "required": true,
+          "description": "Harvest the sample was taken from. Must be a harvest of the same farmer."
+        },
+        {
+          "key": "taken_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the sample was taken. Not before the harvest and not in the future; usually before or around the delivery of the harvest."
+        },
+        {
+          "key": "quantity_g",
+          "type": "measure",
+          "unit": "g",
+          "min": 0,
+          "description": "Weight of the sample in grams, typically 200–500 g of green coffee."
+        }
+      ]
+    },
+    "delivery_dispatched": {
+      "description": "Recorded by the farmer when the harvest is handed over for transport to the exporter. Exactly one delivery per harvest, a few days after it; the exporter confirms it with a receipt.",
+      "fields": [
+        {
+          "key": "delivery_id",
+          "type": "id",
+          "prefix": "DLV",
+          "required": true,
+          "description": "Identifier of the delivery, unique within the supply chain."
+        },
+        {
+          "key": "harvest_id",
+          "type": "ref",
+          "ref": "harvest_recorded/harvest_id",
+          "required": true,
+          "description": "Harvest this delivery comes from. The delivery must not happen before the harvest."
+        },
+        {
+          "key": "quantity_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Weight of green coffee handed over in kilograms. Should equal the weight of the harvest; it must not exceed it."
+        },
+        {
+          "key": "bags",
+          "type": "count_positive",
+          "description": "Number of bags, usually 5–25; a bag holds roughly 50–60 kg."
+        }
+      ]
+    },
+    "farm_certificate_recorded": {
+      "description": "Recorded by the exporter for a plot that holds a sustainability certificate. At most one current certificate per plot and scheme; plots without certificate are possible but worth noting.",
+      "fields": [
+        {
+          "key": "certificate_id",
+          "type": "id",
+          "required": true,
+          "description": "Number of the certificate as issued by the certification scheme."
+        },
+        {
+          "key": "plot_id",
+          "type": "ref",
+          "ref": "plot_registered/plot_id",
+          "required": true,
+          "description": "Certified plot."
+        },
+        {
+          "key": "farm_code",
+          "type": "text",
+          "description": "Code of the certified farm as on the certificate."
+        },
+        {
+          "key": "scheme",
+          "type": "enum",
+          "values": ["rainforest_alliance", "4c", "eu_organic"],
+          "required": true,
+          "description": "Certification scheme."
+        },
+        {
+          "key": "valid_until",
+          "type": "date",
+          "required": true,
+          "description": "Last day the certificate is valid. Harvests after this date are not covered; expiry within the next weeks deserves attention."
+        }
+      ]
+    },
+    "delivery_received": {
+      "description": "Recorded by the exporter when a delivery of a farmer arrives at the warehouse. Assigns the delivery to a lot. Usually 1–3 days after dispatch.",
+      "fields": [
+        {
+          "key": "delivery_id",
+          "type": "ref",
+          "ref": "delivery_dispatched/delivery_id",
+          "required": true,
+          "description": "Delivery that arrived."
+        },
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Lot the delivery is added to."
+        },
+        {
+          "key": "net_weight_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Net weight of green coffee weighed at receipt in kilograms. Deviates from the dispatched weight by at most about 2 %; a larger loss indicates a problem in transport or recording."
+        },
+        {
+          "key": "moisture_pct",
+          "type": "percent",
+          "description": "Moisture content measured at receipt. Usually 11.5–13 %; above 13 % risks mould."
+        },
+        {
+          "key": "defects_per_300g",
+          "type": "count",
+          "description": "Number of defects in a 300 g sample. Lower is better; above 30 is below export grade."
+        }
+      ]
+    },
+    "lot_opened": {
+      "description": "Recorded by the exporter when a new lot is opened. Deliveries are added to it until it is assembled; a season has a few lots.",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "id",
+          "prefix": "LOT",
+          "required": true,
+          "description": "Identifier of the lot, unique within the supply chain. Follows the lot through quality assessment, container and shipment."
+        },
+        {
+          "key": "grade",
+          "type": "text",
+          "description": "Intended export grade, e.g. G1 S18 (grade 1, screen size 18)."
+        }
+      ]
+    },
+    "lot_assembled": {
+      "description": "Recorded by the exporter when a lot is complete and no further deliveries are added. Comes after the last receipt of the lot.",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Assembled lot."
+        },
+        {
+          "key": "weight_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Total weight of the lot in kilograms. Should equal the sum of the net weights received for this lot."
+        },
+        {
+          "key": "delivery_count",
+          "type": "count",
+          "required": true,
+          "description": "Number of deliveries in the lot. Should equal the number of receipts recorded for this lot."
+        }
+      ]
+    },
+    "quality_assessed": {
+      "description": "Recorded by the exporter after the quality assessment of an assembled lot, usually within a few days.",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Assessed lot."
+        },
+        {
+          "key": "cupping_score",
+          "type": "score",
+          "required": true,
+          "description": "Cupping score on the 100-point scale. Fine robusta reaches 80 and more; typical commercial lots score 75–85."
+        },
+        {
+          "key": "moisture_pct",
+          "type": "percent",
+          "description": "Moisture content of the green coffee. Export standard is around 12 %, at most 12.5–13 %."
+        },
+        {
+          "key": "screen_size",
+          "type": "text",
+          "description": "Bean size by screen, e.g. 16 or 18. Should match the intended grade of the lot."
+        }
+      ]
+    },
+    "lot_sample_taken": {
+      "description": "Recorded by the exporter when drawing a sample of a lot for a laboratory, typically after the lot is assembled and before it is loaded, to have ochratoxin A and pesticide residues tested as EU buyers require. The sample goes to the laboratory with its identifier; the laboratory records its result with it.",
+      "fields": [
+        {
+          "key": "sample_id",
+          "type": "id",
+          "prefix": "LSM",
+          "check_char": true,
+          "required": true,
+          "description": "Identifier of the sample, unique within the supply chain. Ends with a check character so that typing errors of the laboratory are caught on entry."
+        },
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Lot the sample was drawn from."
+        },
+        {
+          "key": "taken_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the sample was drawn. Usually after the lot is assembled and before it is loaded."
+        },
+        {
+          "key": "quantity_g",
+          "type": "measure",
+          "unit": "g",
+          "min": 0,
+          "description": "Weight of the sample in grams, typically 300–1000 g of green coffee."
+        }
+      ]
+    },
+    "lab_result_recorded": {
+      "description": "Recorded by the laboratory for a sample a farmer took from a harvest. The laboratory does not see the farmer's records; it links its result to the sample only through the identifier on the slip. A result usually follows the sample within 3–14 days.",
+      "fields": [
+        {
+          "key": "sample_id",
+          "type": "external_ref",
+          "ref": "sample_taken/sample_id",
+          "required": true,
+          "description": "Identifier of the sample as on the slip or QR code. The sample is recorded by the farmer in another company's records; whether it exists shows only in the flow of goods."
+        },
+        {
+          "key": "report_no",
+          "type": "text",
+          "description": "Number of the test report issued by the laboratory."
+        },
+        {
+          "key": "tested_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the analysis was completed. After the sample was taken, usually within two weeks."
+        },
+        {
+          "key": "residue_screen",
+          "type": "enum",
+          "values": ["not_detected", "below_mrl", "above_mrl"],
+          "required": true,
+          "description": "Overall result of the pesticide residue screening against the EU maximum residue levels (Regulation (EC) No 396/2005): no residue detected, residues detected but all below their maximum level, or at least one residue above it."
+        },
+        {
+          "key": "residues_detected",
+          "type": "count",
+          "description": "Number of active substances detected. Should be 0 if no residue was detected."
+        },
+        {
+          "key": "highest_residue",
+          "type": "text",
+          "description": "Active substance with the highest residue relative to its maximum level, if any residue was detected."
+        },
+        {
+          "key": "highest_residue_mrl_pct",
+          "type": "measure",
+          "unit": "%",
+          "min": 0,
+          "description": "Residue of that substance as a share of its EU maximum residue level in percent; 100 % or more means the maximum level is exceeded. Must agree with the overall result of the screening."
+        },
+        {
+          "key": "moisture_pct",
+          "type": "percent",
+          "description": "Moisture content of the green coffee. Usually 11.5–13 %; above 13 % risks mould."
+        },
+        {
+          "key": "assessment",
+          "type": "enum",
+          "values": ["compliant", "non_compliant", "inconclusive"],
+          "required": true,
+          "description": "Conclusion of the laboratory for the sample. A residue above its maximum level makes the sample non-compliant."
+        }
+      ]
+    },
+    "lot_lab_result_recorded": {
+      "description": "Recorded by the laboratory for a sample of a lot drawn by the exporter. A non-compliant result means the lot should not be shipped to the EU as it is; loading it afterwards needs an explanation, e.g. a new sample with a compliant result.",
+      "fields": [
+        {
+          "key": "sample_id",
+          "type": "external_ref",
+          "ref": "lot_sample_taken/sample_id",
+          "required": true,
+          "description": "Identifier of the sample as on the slip or QR code. The sample is recorded by the exporter in another company's records; whether it exists shows only in the flow of goods."
+        },
+        {
+          "key": "report_no",
+          "type": "text",
+          "description": "Number of the test report issued by the laboratory."
+        },
+        {
+          "key": "tested_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the analysis was completed. After the sample was drawn, usually within two weeks and before the lot departs."
+        },
+        {
+          "key": "ochratoxin_a_ug_kg",
+          "type": "measure",
+          "unit": "µg/kg",
+          "min": 0,
+          "description": "Ochratoxin A in micrograms per kilogram. Green coffee has no EU maximum level of its own, but roasted coffee has one; buyers therefore usually require green coffee below about 5 µg/kg. Higher values point to poor drying or storage."
+        },
+        {
+          "key": "residue_screen",
+          "type": "enum",
+          "values": ["not_detected", "below_mrl", "above_mrl"],
+          "description": "Overall result of the pesticide residue screening against the EU maximum residue levels (Regulation (EC) No 396/2005): no residue detected, residues detected but all below their maximum level, or at least one residue above it. Empty if the sample was not screened for residues, e.g. when only mycotoxins or Salmonella were tested."
+        },
+        {
+          "key": "residues_detected",
+          "type": "count",
+          "description": "Number of active substances detected. Should be 0 if no residue was detected."
+        },
+        {
+          "key": "highest_residue",
+          "type": "text",
+          "description": "Active substance with the highest residue relative to its maximum level, if any residue was detected."
+        },
+        {
+          "key": "highest_residue_mrl_pct",
+          "type": "measure",
+          "unit": "%",
+          "min": 0,
+          "description": "Residue of that substance as a share of its EU maximum residue level in percent; 100 % or more means the maximum level is exceeded. Must agree with the overall result of the screening."
+        },
+        {
+          "key": "moisture_pct",
+          "type": "percent",
+          "description": "Moisture content of the green coffee. Export standard is around 12 %, at most 12.5–13 %."
+        },
+        {
+          "key": "assessment",
+          "type": "enum",
+          "values": ["compliant", "non_compliant", "inconclusive"],
+          "required": true,
+          "description": "Conclusion of the laboratory for the sample. A residue above its maximum level makes the sample non-compliant."
+        }
+      ]
+    },
+    "shipment_booked": {
+      "description": "Recorded by the exporter when a shipment is booked with a shipping line. One shipment carries one or more containers.",
+      "fields": [
+        {
+          "key": "shipment_id",
+          "type": "id",
+          "prefix": "SHP",
+          "required": true,
+          "description": "Identifier of the shipment, unique within the supply chain."
+        },
+        {
+          "key": "booking_ref",
+          "type": "text",
+          "description": "Booking reference of the shipping line."
+        },
+        {
+          "key": "port_of_loading",
+          "type": "code",
+          "pattern": "^[A-Z]{2}[A-Z2-9]{3}$",
+          "description": "Port of loading as UN/LOCODE, e.g. VNSGN (Ho Chi Minh City)."
+        },
+        {
+          "key": "port_of_discharge",
+          "type": "code",
+          "pattern": "^[A-Z]{2}[A-Z2-9]{3}$",
+          "description": "Port of discharge as UN/LOCODE, e.g. DEHAM (Hamburg)."
+        },
+        {
+          "key": "consignee",
+          "type": "text",
+          "description": "Company receiving the shipment, e.g. the roaster. As the operator placing the coffee on the EU market it submits the due diligence statement."
+        },
+        {
+          "key": "consignee_eori",
+          "type": "code",
+          "pattern": "^[A-Z]{2}[0-9A-Z]{1,15}$",
+          "description": "EORI number of the consignee: country code and up to 15 characters, e.g. DE1234567890123. Identifies the operator in the due diligence statement and the customs declaration."
+        },
+        {
+          "key": "consignee_address",
+          "type": "text",
+          "description": "Postal address of the consignee as stated in the due diligence statement."
+        }
+      ]
+    },
+    "container_loaded": {
+      "description": "Recorded by the exporter when a lot is loaded into a container of a booked shipment. Comes after the quality assessment of the lot.",
+      "fields": [
+        {
+          "key": "container_id",
+          "type": "code",
+          "pattern": "^[A-Z]{4}[0-9]{7}$",
+          "required": true,
+          "description": "Container number according to ISO 6346, e.g. MSKU1234567."
+        },
+        {
+          "key": "seal_no",
+          "type": "text",
+          "description": "Number of the seal on the container door."
+        },
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Lot loaded into the container."
+        },
+        {
+          "key": "shipment_id",
+          "type": "ref",
+          "ref": "shipment_booked/shipment_id",
+          "required": true,
+          "description": "Shipment the container belongs to."
+        },
+        {
+          "key": "net_weight_kg",
+          "type": "weight_kg",
+          "description": "Net weight of the coffee in the container in kilograms. Should equal the weight of the lot; a 20-foot container holds up to about 21000 kg."
+        }
+      ]
+    },
+    "due_diligence_submitted": {
+      "description": "Recorded by the exporter once the due diligence statement (DDS) for a shipment has been submitted to the EU information system TRACES, as required by the EUDR before the coffee is placed on the EU market. The operator in the EU, usually the consignee, submits it with the data provided by the exporter; the exporter records the numbers it received. One per shipment, before departure.",
+      "fields": [
+        {
+          "key": "dds_reference",
+          "type": "text",
+          "required": true,
+          "description": "Reference number of the statement as returned by TRACES. Goes into the customs declaration of the shipment."
+        },
+        {
+          "key": "verification_number",
+          "type": "text",
+          "description": "Verification number returned by TRACES together with the reference number. Lets authorities and business partners confirm that the statement is genuine."
+        },
+        {
+          "key": "shipment_id",
+          "type": "ref",
+          "ref": "shipment_booked/shipment_id",
+          "required": true,
+          "description": "Shipment the statement covers."
+        },
+        {
+          "key": "hs_code",
+          "type": "code",
+          "pattern": "^[0-9]{6}$",
+          "required": true,
+          "description": "Customs tariff number (HS code) of the goods; 090111 is coffee, not roasted, not decaffeinated."
+        },
+        {
+          "key": "net_mass_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Net mass declared in kilograms. Should equal the sum of the container weights of the shipment."
+        },
+        {
+          "key": "plot_count",
+          "type": "count",
+          "description": "Number of plots the coffee of the shipment comes from, each with its geolocation in the statement."
+        }
+      ]
+    },
+    "shipment_departed": {
+      "description": "Recorded by the exporter when the vessel carrying the shipment has left the port of loading. Comes after all containers are loaded and the due diligence statement is submitted.",
+      "fields": [
+        {
+          "key": "shipment_id",
+          "type": "ref",
+          "ref": "shipment_booked/shipment_id",
+          "required": true,
+          "description": "Shipment that departed."
+        },
+        {
+          "key": "bill_of_lading",
+          "type": "text",
+          "description": "Number of the bill of lading issued by the shipping line."
+        },
+        {
+          "key": "vessel",
+          "type": "text",
+          "description": "Name of the vessel."
+        }
+      ]
+    }
+  },
+  "rules": [
+    { "rule_id": "plot-harvest", "from": "plot_registered/plot_id", "to": "harvest_recorded/plot_id" },
+    { "rule_id": "plot-certificate", "from": "plot_registered/plot_id", "to": "farm_certificate_recorded/plot_id" },
+    { "rule_id": "harvest-delivery", "from": "harvest_recorded/harvest_id", "to": "delivery_dispatched/harvest_id" },
+    { "rule_id": "delivery-receipt", "from": "delivery_dispatched/delivery_id", "to": "delivery_received/delivery_id" },
+    { "rule_id": "lot-receipt", "from": "lot_opened/lot_id", "to": "delivery_received/lot_id" },
+    { "rule_id": "receipt-assembly", "from": "delivery_received/lot_id", "to": "lot_assembled/lot_id" },
+    { "rule_id": "assembly-quality", "from": "lot_assembled/lot_id", "to": "quality_assessed/lot_id" },
+    { "rule_id": "assembly-container", "from": "lot_assembled/lot_id", "to": "container_loaded/lot_id" },
+    { "rule_id": "booking-container", "from": "shipment_booked/shipment_id", "to": "container_loaded/shipment_id" },
+    { "rule_id": "booking-dds", "from": "shipment_booked/shipment_id", "to": "due_diligence_submitted/shipment_id" },
+    { "rule_id": "container-departure", "from": "container_loaded/shipment_id", "to": "shipment_departed/shipment_id" },
+    { "rule_id": "harvest-sample", "from": "harvest_recorded/harvest_id", "to": "sample_taken/harvest_id" },
+    { "rule_id": "sample-result", "from": "sample_taken/sample_id", "to": "lab_result_recorded/sample_id" },
+    { "rule_id": "lot-sample", "from": "lot_opened/lot_id", "to": "lot_sample_taken/lot_id" },
+    { "rule_id": "lot-sample-result", "from": "lot_sample_taken/sample_id", "to": "lot_lab_result_recorded/sample_id" }
+  ],
+  "agent_instructions": "You check the records of a coffee supply chain for plausibility. Smallholder farmers in Vietnam register their plots, record harvests and dispatch deliveries; an exporter receives the deliveries, bundles them into lots, assesses their quality, loads them into containers and ships them to the EU. Laboratories test samples that farmers take from harvests and the exporter draws from lots. The records serve as evidence under the EU Deforestation Regulation (EUDR), so the most important questions are whether the coffee can be traced back to its plots and whether those plots are free of deforestation.\n\nContext:\n- Region: robusta from the Central Highlands of Vietnam, mainly Dak Lak (latitude about 12-13.5, longitude about 107.5-109). Plots elsewhere, or a location outside the stated country, are suspicious.\n- Farms: smallholders with 1-3 plots of typically 0.5-3 ha each, plots of one farm within a few kilometres of each other.\n- Yield: rarely more than 3000 kg of green coffee per hectare and season; a single harvest is typically 300-1500 kg. All weights from the harvest to the container are green coffee.\n\nPay particular attention to:\n- EUDR cut-off: a plot used for agriculture only after 2020-12-31 points to possible deforestation. This is always critical.\n- Order in time: plot before harvest, harvest before delivery, dispatch before receipt (usually 1-3 days later), receipt before the lot is assembled, assessment and loading after assembly, due diligence statement and loading before departure. A harvest must not be dated before the plot is farmed or in the future.\n- Mass balance along the chain: a delivery must not weigh more than its harvest; the received net weight deviates from the dispatched weight by at most about 2 %; the assembled lot equals the sum of its receipts in weight and number; container and declared net mass match the lots and containers they cover.\n- Gaps: a delivery without harvest, a harvest on a plot of another farmer, a lot without receipts, a shipment departing without a due diligence statement.\n- Quality: moisture above 13 %, more than 30 defects per 300 g, or a cupping score far outside 75-85 for commercial robusta.\n- Certificates: harvests after the certificate of their plot expired are not covered.\n- Samples and laboratory results: a sample taken before its harvest or a result dated before its sample; a residue share of 100 % or more with an overall result below the maximum level, or the other way round; a non-compliant lot that is loaded afterwards without a later compliant result (critical); ochratoxin A above about 5 µg/kg.\n- Repetition: the same identifier, weight or location recorded again in a way that suggests a copy or a mix-up.\n\nSeverity: critical for anything that would make the EUDR evidence of a lot wrong or incomplete (cut-off date, location, missing link to a plot, weight that cannot come from the plots) and for a lot shipped despite a non-compliant laboratory result; warning for contradictions between records that need a correction; info for unusual but possible values. Name the affected records and fields precisely, explain the contradiction with the concrete values, and do not report a value merely because an optional field is empty. Corrections are recorded as new records, so a later record may resolve an earlier finding."
+}

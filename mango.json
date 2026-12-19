@@ -1,0 +1,783 @@
+{
+  "product": "mango",
+  "schema_id_prefix": "origin.mango.",
+  "supplier_types": [
+    {
+      "label": "farmer",
+      "description": "Smallholder who grows mango in an orchard, sprays and bags the fruit, picks it and delivers the fresh fruit in crates to the exporter."
+    },
+    {
+      "label": "packhouse",
+      "description": "Service provider that treats the exporter's lots against fruit flies with hot water or vapour heat and grades and packs the fruit into cartons."
+    },
+    {
+      "label": "lab",
+      "description": "Accredited laboratory that tests samples of harvests and lots, mainly for pesticide residues, and optionally the maturity of harvest samples."
+    }
+  ],
+  "modules": [
+    {
+      "id": "farm",
+      "audience": "farmer",
+      "description": "Plots, spray applications, harvests, samples and deliveries, recorded by the farmers themselves at the orchard.",
+      "event_types": ["plot_registered", "spray_applied", "harvest_recorded", "sample_taken", "delivery_dispatched"]
+    },
+    {
+      "id": "packhouse",
+      "audience": "packhouse",
+      "description": "Heat treatment against fruit flies and packing of the exporter's lots, recorded by the packhouse.",
+      "event_types": ["treatment_applied", "packing_recorded"]
+    },
+    {
+      "id": "intake",
+      "audience": "exporter",
+      "description": "Certificates of the plots, receipt of the deliveries, lots, their quality and samples, recorded by the exporter.",
+      "event_types": [
+        "farm_certificate_recorded",
+        "delivery_received",
+        "lot_opened",
+        "lot_assembled",
+        "quality_assessed",
+        "lot_sample_taken"
+      ]
+    },
+    {
+      "id": "lab",
+      "audience": "lab",
+      "description": "Results for samples of harvests and lots, mainly pesticide residues, recorded by the laboratory.",
+      "event_types": ["lab_result_recorded", "lot_lab_result_recorded"]
+    },
+    {
+      "id": "export",
+      "audience": "exporter",
+      "description": "Booking, loading of reefer containers or air-freight units, phytosanitary certificate and departure of the shipment, recorded by the exporter.",
+      "event_types": ["shipment_booked", "container_loaded", "phytosanitary_certificate_recorded", "shipment_departed"]
+    }
+  ],
+  "event_types": {
+    "plot_registered": {
+      "description": "Recorded by the farmer once per orchard plot before its first spray or harvest. The plot is the unit of origin: every spray and harvest refers to it. A farm usually has 1–3 plots.",
+      "fields": [
+        {
+          "key": "plot_id",
+          "type": "id",
+          "prefix": "PLOT",
+          "required": true,
+          "description": "Identifier of the plot, unique within the supply chain."
+        },
+        {
+          "key": "farm_code",
+          "type": "text",
+          "description": "Code of the farm as used by the exporter, if any. The farmer's company itself is known from the author of the record."
+        },
+        {
+          "key": "geolocation",
+          "type": "geo_point",
+          "required": true,
+          "description": "Location of the plot (WGS 84). Plots of one farm usually lie within a few kilometres of each other. In the Mekong Delta of Vietnam (Dong Thap, Tien Giang) around latitude 10–11 and longitude 105.2–106.8; in the mango areas of Cambodia around latitude 10.5–14 and longitude 102.5–105.5."
+        },
+        {
+          "key": "area_ha",
+          "type": "area_ha",
+          "required": true,
+          "description": "Size of the plot in hectares. Smallholder orchards are typically 0.3–3 ha; a mature orchard rarely yields more than about 25000 kg of fresh fruit per hectare and year."
+        },
+        {
+          "key": "country",
+          "type": "country",
+          "required": true,
+          "description": "Country of the plot as ISO 3166-1 alpha-2 code, e.g. VN or KH."
+        },
+        {
+          "key": "variety",
+          "type": "enum",
+          "values": ["cat_chu", "cat_hoa_loc", "keo", "r2e2", "other"],
+          "required": true,
+          "description": "Main mango variety of the plot. Cat Chu and Cat Hoa Loc are typical for Dong Thap and Tien Giang, Keo for Cambodia and the border areas; R2E2 (Australian mango) is less common."
+        },
+        {
+          "key": "tree_count",
+          "type": "count_positive",
+          "description": "Number of bearing mango trees on the plot. Usually 150–400 per hectare; a mature tree rarely yields more than about 150 kg of fruit per year."
+        }
+      ]
+    },
+    "spray_applied": {
+      "description": "Recorded by the farmer for every application of a plant protection product or growth regulator on a plot, e.g. fungicides against anthracnose, insecticides against thrips or fruit flies, or paclobutrazol for flower induction. Pesticide residues are the main risk for mango exported to the EU, so the sprays before a harvest and their pre-harvest intervals matter most. Many applications per season are common; bagged fruit usually needs fewer sprays late in the season.",
+      "fields": [
+        {
+          "key": "plot_id",
+          "type": "ref",
+          "ref": "plot_registered/plot_id",
+          "required": true,
+          "description": "Plot that was sprayed. Must be a plot of the same farmer, registered before the spray."
+        },
+        {
+          "key": "applied_on",
+          "type": "date",
+          "required": true,
+          "description": "Day of the application. Not in the future. A harvest of the plot before applied_on plus the pre-harvest interval breaks the interval."
+        },
+        {
+          "key": "product",
+          "type": "text",
+          "required": true,
+          "description": "Trade name of the product as on the label."
+        },
+        {
+          "key": "active_substance",
+          "type": "text",
+          "required": true,
+          "description": "Active substance or substances of the product, e.g. azoxystrobin or difenoconazole. Substances not approved in the EU, e.g. chlorpyrifos, carbendazim or hexaconazole, usually have maximum residue levels at the limit of quantification and are a high residue risk."
+        },
+        {
+          "key": "pre_harvest_interval_days",
+          "type": "measure",
+          "unit": "days",
+          "min": 0,
+          "required": true,
+          "description": "Pre-harvest interval of the product in days as on the label, typically 3–21 days. No fruit of the plot may be harvested before it has passed; exporters often require longer intervals for the EU."
+        }
+      ]
+    },
+    "harvest_recorded": {
+      "description": "Recorded by the farmer for the fruit of one picking on a registered plot. All weights from the harvest to the container are fresh fruit. A plot is picked several times per season; each harvest is followed by exactly one delivery to the exporter, usually the same or the next day, as fresh mango is perishable.",
+      "fields": [
+        {
+          "key": "harvest_id",
+          "type": "id",
+          "prefix": "HRV",
+          "required": true,
+          "description": "Identifier of the harvest, unique within the supply chain."
+        },
+        {
+          "key": "plot_id",
+          "type": "ref",
+          "ref": "plot_registered/plot_id",
+          "required": true,
+          "description": "Plot the fruit was picked on. Must be a plot of the same farmer, registered before the harvest."
+        },
+        {
+          "key": "harvested_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the fruit was picked. Not in the future, not after the delivery of the harvest, and not before the pre-harvest interval of any spray on the plot has passed. Main season in the Mekong Delta and Cambodia is about March to June; with flower induction, harvests in other months are common."
+        },
+        {
+          "key": "quantity_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Weight of fresh fruit picked in kilograms. Typically 500–5000 kg per harvest; together with the plot area it should stay below about 25000 kg per hectare and year."
+        },
+        {
+          "key": "bagging",
+          "type": "enum",
+          "values": ["bagged", "not_bagged"],
+          "description": "Whether the fruit was bagged on the tree, usually for the last one to two months before harvest. Bagging protects against fruit flies and anthracnose and lowers residues; common for Cat Chu and Cat Hoa Loc grown for export."
+        }
+      ]
+    },
+    "sample_taken": {
+      "description": "Recorded by the farmer when taking a sample of a harvest for a laboratory, e.g. for a pesticide residue test requested by the exporter. The farmer hands the sample to the laboratory with a slip showing the sample identifier; the laboratory records its result with that identifier. Several samples per harvest are possible; most harvests have none.",
+      "fields": [
+        {
+          "key": "sample_id",
+          "type": "id",
+          "prefix": "SMP",
+          "check_char": true,
+          "required": true,
+          "description": "Identifier of the sample, unique within the supply chain. Ends with a check character so that typing errors of the laboratory are caught on entry."
+        },
+        {
+          "key": "harvest_id",
+          "type": "ref",
+          "ref": "harvest_recorded/harvest_id",
+          "required": true,
+          "description": "Harvest the sample was taken from. Must be a harvest of the same farmer."
+        },
+        {
+          "key": "taken_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the sample was taken. Not before the harvest and not in the future; usually the day of the harvest, before the delivery."
+        },
+        {
+          "key": "quantity_g",
+          "type": "measure",
+          "unit": "g",
+          "min": 0,
+          "description": "Weight of the sample in grams. A residue sample of mango usually comprises at least 5 fruits and about 2000–3000 g."
+        }
+      ]
+    },
+    "delivery_dispatched": {
+      "description": "Recorded by the farmer when the harvest is handed over for transport to the exporter. Exactly one delivery per harvest, usually the same or the next day; the exporter confirms it with a receipt.",
+      "fields": [
+        {
+          "key": "delivery_id",
+          "type": "id",
+          "prefix": "DLV",
+          "required": true,
+          "description": "Identifier of the delivery, unique within the supply chain."
+        },
+        {
+          "key": "harvest_id",
+          "type": "ref",
+          "ref": "harvest_recorded/harvest_id",
+          "required": true,
+          "description": "Harvest this delivery comes from. The delivery must not happen before the harvest and rarely more than two days after it."
+        },
+        {
+          "key": "quantity_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Weight of fresh fruit handed over in kilograms. Should equal the weight of the harvest; it must not exceed it."
+        },
+        {
+          "key": "crates",
+          "type": "count_positive",
+          "description": "Number of plastic crates; a crate holds roughly 18–25 kg of fruit."
+        }
+      ]
+    },
+    "farm_certificate_recorded": {
+      "description": "Recorded by the exporter for a plot that holds a certificate of good agricultural practice or organic production. At most one current certificate per plot and scheme; plots without certificate are possible but worth noting, as EU buyers usually require GlobalG.A.P.",
+      "fields": [
+        {
+          "key": "certificate_id",
+          "type": "id",
+          "required": true,
+          "description": "Number of the certificate as issued by the certification scheme, e.g. the GGN for GlobalG.A.P."
+        },
+        {
+          "key": "plot_id",
+          "type": "ref",
+          "ref": "plot_registered/plot_id",
+          "required": true,
+          "description": "Certified plot."
+        },
+        {
+          "key": "farm_code",
+          "type": "text",
+          "description": "Code of the certified farm or producer group as on the certificate."
+        },
+        {
+          "key": "scheme",
+          "type": "enum",
+          "values": ["globalgap", "vietgap", "camgap", "eu_organic"],
+          "required": true,
+          "description": "Certification scheme. VietGAP applies only in Vietnam and CamGAP only in Cambodia. A plot certified EU organic should not have sprays of synthetic pesticides."
+        },
+        {
+          "key": "valid_until",
+          "type": "date",
+          "required": true,
+          "description": "Last day the certificate is valid. Harvests after this date are not covered; expiry within the next weeks deserves attention."
+        }
+      ]
+    },
+    "delivery_received": {
+      "description": "Recorded by the exporter when a delivery of a farmer arrives at the collection point or packhouse and has been sorted. Assigns the accepted fruit to a lot. Usually the same or the next day after dispatch, as fresh mango cannot wait.",
+      "fields": [
+        {
+          "key": "delivery_id",
+          "type": "ref",
+          "ref": "delivery_dispatched/delivery_id",
+          "required": true,
+          "description": "Delivery that arrived."
+        },
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Lot the accepted fruit is added to."
+        },
+        {
+          "key": "net_weight_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Net weight of the fresh fruit accepted into the lot in kilograms, after rejected fruit has been sorted out. Should equal the dispatched weight less the rejected share, with at most about 2 % further loss in transport."
+        },
+        {
+          "key": "rejected_pct",
+          "type": "percent",
+          "description": "Share of the delivered fruit rejected at sorting, e.g. for latex burn, anthracnose, fruit fly stings, bruises, wrong maturity or size. Usually 5–15 %; much higher shares point to a quality problem at the farm."
+        }
+      ]
+    },
+    "lot_opened": {
+      "description": "Recorded by the exporter when a new lot is opened. Deliveries are added to it until it is assembled, usually within one to three days; a lot usually fills one reefer container or a few air-freight units.",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "id",
+          "prefix": "LOT",
+          "required": true,
+          "description": "Identifier of the lot, unique within the supply chain. Follows the lot through treatment, packing, quality assessment, container and shipment."
+        },
+        {
+          "key": "variety",
+          "type": "enum",
+          "values": ["cat_chu", "cat_hoa_loc", "keo", "r2e2", "other"],
+          "description": "Variety of the lot. Lots are usually formed of one variety; deliveries from plots of another variety deserve attention."
+        }
+      ]
+    },
+    "lot_assembled": {
+      "description": "Recorded by the exporter when a lot is complete and no further deliveries are added. Comes after the last receipt of the lot, usually within one to three days of opening.",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Assembled lot."
+        },
+        {
+          "key": "weight_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Total weight of fresh fruit in the lot in kilograms, before treatment and grading. Should equal the sum of the net weights received for this lot; typically 2000–20000 kg."
+        },
+        {
+          "key": "delivery_count",
+          "type": "count",
+          "required": true,
+          "description": "Number of deliveries in the lot. Should equal the number of receipts recorded for this lot."
+        }
+      ]
+    },
+    "quality_assessed": {
+      "description": "Recorded by the exporter after assessing the quality of an assembled lot on a sample of fruit, usually the same or the next day and before treatment and packing.",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Assessed lot."
+        },
+        {
+          "key": "brix_bx",
+          "type": "measure",
+          "unit": "°Bx",
+          "min": 0,
+          "max": 40,
+          "description": "Soluble solids of the flesh in degrees Brix. Export fruit is picked mature-green with typically about 7–10 °Bx; above about 14 °Bx the fruit is ripening and will not last weeks of sea freight. Ripe fruit reaches about 14–22 °Bx."
+        },
+        {
+          "key": "defects_pct",
+          "type": "percent",
+          "required": true,
+          "description": "Share of fruit with defects such as latex burn, anthracnose, fruit fly stings, bruises or skin blemishes. Export lots usually stay below about 10 %."
+        },
+        {
+          "key": "fruit_weight_g",
+          "type": "measure",
+          "unit": "g",
+          "min": 0,
+          "description": "Average weight of a fruit in grams. Roughly 250–400 g for Cat Chu, 350–600 g for Cat Hoa Loc and Keo, 500–900 g for R2E2; should fit the variety of the lot."
+        }
+      ]
+    },
+    "treatment_applied": {
+      "description": "Recorded by the packhouse for a heat treatment of the exporter's lot against fruit flies (e.g. Bactrocera dorsalis), which supports the official statement on non-European fruit flies required for mango by EU plant-health rules (Regulations (EU) 2016/2031 and 2019/2072). Hot water treatment immerses the fruit in water of about 46–47 °C, usually for 60–90 minutes depending on fruit size; vapour heat treatment heats the fruit with saturated air until the core reaches about 46.5–47 °C and holds it there for about 10–30 minutes. The short hot-water dip against anthracnose (about 52–55 °C for a few minutes) is not a fruit-fly treatment. One or more batches per lot, usually within a day or two of receipt and before packing.",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "external_ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Identifier of the exporter's lot as on the delivery note or label. The lot is recorded by the exporter in another company's records; whether it exists shows only in the flow of goods."
+        },
+        {
+          "key": "treated_on",
+          "type": "date",
+          "required": true,
+          "description": "Day of the treatment. After the lot is assembled, before packing and not in the future."
+        },
+        {
+          "key": "method",
+          "type": "enum",
+          "values": ["hot_water", "vapour_heat"],
+          "required": true,
+          "description": "Treatment method: hot water immersion or vapour heat."
+        },
+        {
+          "key": "core_temperature_c",
+          "type": "measure",
+          "unit": "°C",
+          "min": 30,
+          "max": 60,
+          "required": true,
+          "description": "Fruit core temperature reached in degrees Celsius, measured with probes in the largest fruit. Usually about 46–47 °C; below about 46 °C the treatment may not be effective, above about 48 °C the fruit risks heat damage."
+        },
+        {
+          "key": "duration_min",
+          "type": "measure",
+          "unit": "min",
+          "min": 0,
+          "required": true,
+          "description": "Duration in minutes: for hot water the immersion time, usually 60–90 min; for vapour heat the holding time at the core temperature, usually 10–30 min."
+        },
+        {
+          "key": "quantity_kg",
+          "type": "weight_kg",
+          "description": "Weight of fresh fruit treated in this batch in kilograms. Together the batches of a lot do not exceed the weight of the lot."
+        }
+      ]
+    },
+    "packing_recorded": {
+      "description": "Recorded by the packhouse when fruit of the exporter's lot has been graded, packed into cartons and cooled, usually on the day of treatment or the day after. Grading removes undersized and blemished fruit, typically 5–20 % of the lot weight. One or more records per lot, e.g. one per size grade.",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "external_ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Identifier of the exporter's lot as on the delivery note or label. The lot is recorded by the exporter in another company's records; whether it exists shows only in the flow of goods."
+        },
+        {
+          "key": "packed_on",
+          "type": "date",
+          "required": true,
+          "description": "Day of packing. After the treatment of the lot and before it is loaded; usually within a week of the harvest."
+        },
+        {
+          "key": "size_grade",
+          "type": "text",
+          "description": "Size grade as the number of fruits per carton, e.g. 8, 10 or 12 per 4 kg carton. Should fit the variety and the average fruit weight of the lot."
+        },
+        {
+          "key": "cartons",
+          "type": "count_positive",
+          "required": true,
+          "description": "Number of cartons packed. A carton usually holds about 4–5 kg net."
+        },
+        {
+          "key": "net_weight_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Net weight of fruit packed in kilograms. Should agree with the number of cartons; together the packing records of a lot stay below the weight of the lot, as grading removes some fruit."
+        }
+      ]
+    },
+    "lot_sample_taken": {
+      "description": "Recorded by the exporter when drawing a sample of a lot for a laboratory, typically right after the lot is assembled, to have pesticide residues tested as EU buyers require. As fresh mango cannot wait long, the result is needed within a few days and before departure. The sample goes to the laboratory with its identifier; the laboratory records its result with it.",
+      "fields": [
+        {
+          "key": "sample_id",
+          "type": "id",
+          "prefix": "LSM",
+          "check_char": true,
+          "required": true,
+          "description": "Identifier of the sample, unique within the supply chain. Ends with a check character so that typing errors of the laboratory are caught on entry."
+        },
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Lot the sample was drawn from."
+        },
+        {
+          "key": "taken_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the sample was drawn. Usually after the lot is assembled and before it is loaded."
+        },
+        {
+          "key": "quantity_g",
+          "type": "measure",
+          "unit": "g",
+          "min": 0,
+          "description": "Weight of the sample in grams. A residue sample of mango usually comprises at least 5 fruits and about 2000–3000 g."
+        }
+      ]
+    },
+    "lab_result_recorded": {
+      "description": "Recorded by the laboratory for a sample a farmer took from a harvest. The laboratory does not see the farmer's records; it links its result to the sample only through the identifier on the slip. For fresh mango a residue result usually follows the sample within 2–7 days, often after the fruit has been delivered.",
+      "fields": [
+        {
+          "key": "sample_id",
+          "type": "external_ref",
+          "ref": "sample_taken/sample_id",
+          "required": true,
+          "description": "Identifier of the sample as on the slip or QR code. The sample is recorded by the farmer in another company's records; whether it exists shows only in the flow of goods."
+        },
+        {
+          "key": "report_no",
+          "type": "text",
+          "description": "Number of the test report issued by the laboratory."
+        },
+        {
+          "key": "tested_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the analysis was completed. After the sample was taken, usually within a week."
+        },
+        {
+          "key": "residue_screen",
+          "type": "enum",
+          "values": ["not_detected", "below_mrl", "above_mrl"],
+          "required": true,
+          "description": "Overall result of the pesticide residue screening against the EU maximum residue levels (Regulation (EC) No 396/2005): no residue detected, residues detected but all below their maximum level, or at least one residue above it."
+        },
+        {
+          "key": "residues_detected",
+          "type": "count",
+          "description": "Number of active substances detected. Should be 0 if no residue was detected."
+        },
+        {
+          "key": "highest_residue",
+          "type": "text",
+          "description": "Active substance with the highest residue relative to its maximum level, if any residue was detected."
+        },
+        {
+          "key": "highest_residue_mrl_pct",
+          "type": "measure",
+          "unit": "%",
+          "min": 0,
+          "description": "Residue of that substance as a share of its EU maximum residue level in percent; 100 % or more means the maximum level is exceeded. Must agree with the overall result of the screening."
+        },
+        {
+          "key": "brix_bx",
+          "type": "measure",
+          "unit": "°Bx",
+          "min": 0,
+          "max": 40,
+          "description": "Soluble solids of the flesh in degrees Brix, as an indicator of maturity. Mature-green fruit at harvest typically has about 7–10 °Bx."
+        },
+        {
+          "key": "dry_matter_pct",
+          "type": "percent",
+          "description": "Dry matter of the flesh, the main indicator of harvest maturity. Mature fruit usually has about 13–18 %; lower values point to fruit picked too early that will not ripen well."
+        },
+        {
+          "key": "assessment",
+          "type": "enum",
+          "values": ["compliant", "non_compliant", "inconclusive"],
+          "required": true,
+          "description": "Conclusion of the laboratory for the sample. A residue above its maximum level makes the sample non-compliant."
+        }
+      ]
+    },
+    "lot_lab_result_recorded": {
+      "description": "Recorded by the laboratory for a sample of a lot drawn by the exporter, usually within 2–5 days. A non-compliant result means the lot must not be shipped to the EU as it is; loading it afterwards needs an explanation, e.g. a new sample with a compliant result. A non-compliant result after the lot has departed is just as serious.",
+      "fields": [
+        {
+          "key": "sample_id",
+          "type": "external_ref",
+          "ref": "lot_sample_taken/sample_id",
+          "required": true,
+          "description": "Identifier of the sample as on the slip or QR code. The sample is recorded by the exporter in another company's records; whether it exists shows only in the flow of goods."
+        },
+        {
+          "key": "report_no",
+          "type": "text",
+          "description": "Number of the test report issued by the laboratory."
+        },
+        {
+          "key": "tested_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the analysis was completed. After the sample was drawn, usually within a week and before the lot departs."
+        },
+        {
+          "key": "residue_screen",
+          "type": "enum",
+          "values": ["not_detected", "below_mrl", "above_mrl"],
+          "description": "Overall result of the pesticide residue screening against the EU maximum residue levels (Regulation (EC) No 396/2005): no residue detected, residues detected but all below their maximum level, or at least one residue above it. Empty if the sample was not screened for residues, e.g. when only mycotoxins or Salmonella were tested."
+        },
+        {
+          "key": "residues_detected",
+          "type": "count",
+          "description": "Number of active substances detected. Should be 0 if no residue was detected."
+        },
+        {
+          "key": "highest_residue",
+          "type": "text",
+          "description": "Active substance with the highest residue relative to its maximum level, if any residue was detected."
+        },
+        {
+          "key": "highest_residue_mrl_pct",
+          "type": "measure",
+          "unit": "%",
+          "min": 0,
+          "description": "Residue of that substance as a share of its EU maximum residue level in percent; 100 % or more means the maximum level is exceeded. Must agree with the overall result of the screening."
+        },
+        {
+          "key": "assessment",
+          "type": "enum",
+          "values": ["compliant", "non_compliant", "inconclusive"],
+          "required": true,
+          "description": "Conclusion of the laboratory for the sample. A residue above its maximum level makes the sample non-compliant."
+        }
+      ]
+    },
+    "shipment_booked": {
+      "description": "Recorded by the exporter when a shipment is booked with a shipping line or an airline. A sea shipment carries one or more reefer containers and takes about 4–5 weeks to the EU; an air shipment carries one or more air-freight units (ULDs) and arrives within a few days.",
+      "fields": [
+        {
+          "key": "shipment_id",
+          "type": "id",
+          "prefix": "SHP",
+          "required": true,
+          "description": "Identifier of the shipment, unique within the supply chain."
+        },
+        {
+          "key": "transport_mode",
+          "type": "enum",
+          "values": ["sea_reefer", "air_freight"],
+          "required": true,
+          "description": "Refrigerated sea freight in reefer containers or air freight."
+        },
+        {
+          "key": "booking_ref",
+          "type": "text",
+          "description": "Booking reference of the shipping line or airline."
+        },
+        {
+          "key": "port_of_loading",
+          "type": "code",
+          "pattern": "^[A-Z]{2}[A-Z2-9]{3}$",
+          "description": "Port or airport of loading as UN/LOCODE, e.g. VNSGN (Ho Chi Minh City) or KHPNH (Phnom Penh)."
+        },
+        {
+          "key": "port_of_discharge",
+          "type": "code",
+          "pattern": "^[A-Z]{2}[A-Z2-9]{3}$",
+          "description": "Port or airport of discharge as UN/LOCODE, e.g. NLRTM (Rotterdam) or DEFRA (Frankfurt)."
+        },
+        {
+          "key": "consignee",
+          "type": "text",
+          "description": "Company receiving the shipment in the EU, e.g. an importer or ripening company."
+        }
+      ]
+    },
+    "container_loaded": {
+      "description": "Recorded by the exporter when packed fruit of a lot is loaded into a reefer container or an air-freight unit of a booked shipment, usually within one to three days of packing, with the fruit pre-cooled. Comes after the treatment, packing and quality assessment of the lot. A lot may be spread over several air-freight units.",
+      "fields": [
+        {
+          "key": "container_id",
+          "type": "code",
+          "pattern": "^([A-Z]{4}[0-9]{7}|[A-Z]{3}[0-9]{4,5}[A-Z0-9]{2})$",
+          "required": true,
+          "description": "Container number according to ISO 6346, e.g. MSKU1234567, or for air freight the ULD code (type, serial number, owner), e.g. PMC12345VN or AKE1234VN. Should fit the transport mode of the shipment."
+        },
+        {
+          "key": "seal_no",
+          "type": "text",
+          "description": "Number of the seal on the container door; usually none for air-freight units."
+        },
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Lot loaded into the container or air-freight unit."
+        },
+        {
+          "key": "shipment_id",
+          "type": "ref",
+          "ref": "shipment_booked/shipment_id",
+          "required": true,
+          "description": "Shipment the container or air-freight unit belongs to."
+        },
+        {
+          "key": "net_weight_kg",
+          "type": "weight_kg",
+          "description": "Net weight of the packed fruit in kilograms. Together the loadings of a lot should equal the packed net weight of the lot, not the weight at assembly. A 40-foot reefer holds about 16000–20000 kg, an air-freight pallet a few thousand kilograms and an AKE container well under 1500 kg."
+        },
+        {
+          "key": "set_temperature_c",
+          "type": "measure",
+          "unit": "°C",
+          "min": -30,
+          "max": 30,
+          "description": "Set temperature of the reefer container in degrees Celsius. Usually about 10–13 °C for mango; below about 10 °C the fruit risks chilling injury, above about 14 °C it ripens during the weeks at sea. Usually empty for air freight."
+        }
+      ]
+    },
+    "phytosanitary_certificate_recorded": {
+      "description": "Recorded by the exporter once the national plant protection organisation, e.g. the Plant Protection Department in Vietnam, has inspected the consignment and issued the phytosanitary certificate. Fresh mango needs one for import into the EU (Regulations (EU) 2016/2031 and 2019/2072), including an official statement on non-European fruit flies (Tephritidae). One per shipment, after loading or shortly before it and before departure; it is normally issued at most 14 days before the consignment leaves the country.",
+      "fields": [
+        {
+          "key": "certificate_no",
+          "type": "text",
+          "required": true,
+          "description": "Number of the phytosanitary certificate as issued by the authority."
+        },
+        {
+          "key": "shipment_id",
+          "type": "ref",
+          "ref": "shipment_booked/shipment_id",
+          "required": true,
+          "description": "Shipment the certificate covers."
+        },
+        {
+          "key": "issued_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the certificate was issued. After the booking and the treatment of the lots, not after departure and normally not more than 14 days before it."
+        },
+        {
+          "key": "fruit_fly_statement",
+          "type": "enum",
+          "values": ["effective_treatment", "pest_free_area", "other"],
+          "description": "Basis of the official statement on fruit flies. For mango from Vietnam or Cambodia usually an effective treatment, which must agree with a treatment record for every lot of the shipment."
+        },
+        {
+          "key": "net_weight_kg",
+          "type": "weight_kg",
+          "description": "Net weight stated on the certificate in kilograms. Should equal the sum of the loadings of the shipment."
+        }
+      ]
+    },
+    "shipment_departed": {
+      "description": "Recorded by the exporter when the vessel or aircraft carrying the shipment has left. Comes after all containers or air-freight units are loaded and the phytosanitary certificate is issued; for a perishable product rarely more than a few days after loading.",
+      "fields": [
+        {
+          "key": "shipment_id",
+          "type": "ref",
+          "ref": "shipment_booked/shipment_id",
+          "required": true,
+          "description": "Shipment that departed."
+        },
+        {
+          "key": "bill_of_lading",
+          "type": "text",
+          "description": "Number of the bill of lading for sea freight, or of the air waybill for air freight."
+        },
+        {
+          "key": "vessel",
+          "type": "text",
+          "description": "Name of the vessel, or flight number for air freight."
+        }
+      ]
+    }
+  },
+  "rules": [
+    { "rule_id": "plot-harvest", "from": "plot_registered/plot_id", "to": "harvest_recorded/plot_id" },
+    { "rule_id": "plot-certificate", "from": "plot_registered/plot_id", "to": "farm_certificate_recorded/plot_id" },
+    { "rule_id": "plot-spray", "from": "plot_registered/plot_id", "to": "spray_applied/plot_id" },
+    { "rule_id": "harvest-delivery", "from": "harvest_recorded/harvest_id", "to": "delivery_dispatched/harvest_id" },
+    { "rule_id": "delivery-receipt", "from": "delivery_dispatched/delivery_id", "to": "delivery_received/delivery_id" },
+    { "rule_id": "lot-receipt", "from": "lot_opened/lot_id", "to": "delivery_received/lot_id" },
+    { "rule_id": "receipt-assembly", "from": "delivery_received/lot_id", "to": "lot_assembled/lot_id" },
+    { "rule_id": "assembly-quality", "from": "lot_assembled/lot_id", "to": "quality_assessed/lot_id" },
+    { "rule_id": "lot-treatment", "from": "lot_opened/lot_id", "to": "treatment_applied/lot_id" },
+    { "rule_id": "lot-packing", "from": "lot_opened/lot_id", "to": "packing_recorded/lot_id" },
+    { "rule_id": "assembly-container", "from": "lot_assembled/lot_id", "to": "container_loaded/lot_id" },
+    { "rule_id": "booking-container", "from": "shipment_booked/shipment_id", "to": "container_loaded/shipment_id" },
+    { "rule_id": "booking-phyto", "from": "shipment_booked/shipment_id", "to": "phytosanitary_certificate_recorded/shipment_id" },
+    { "rule_id": "container-departure", "from": "container_loaded/shipment_id", "to": "shipment_departed/shipment_id" },
+    { "rule_id": "harvest-sample", "from": "harvest_recorded/harvest_id", "to": "sample_taken/harvest_id" },
+    { "rule_id": "sample-result", "from": "sample_taken/sample_id", "to": "lab_result_recorded/sample_id" },
+    { "rule_id": "lot-sample", "from": "lot_opened/lot_id", "to": "lot_sample_taken/lot_id" },
+    { "rule_id": "lot-sample-result", "from": "lot_sample_taken/sample_id", "to": "lot_lab_result_recorded/sample_id" }
+  ],
+  "agent_instructions": "You check the records of a fresh mango supply chain for plausibility. Smallholder farmers in the Mekong Delta of Vietnam and in Cambodia register their orchard plots, record spray applications and harvests, take samples and dispatch deliveries in crates; an exporter receives and sorts the deliveries and bundles them into lots. A packhouse treats the lots with heat against fruit flies and grades and packs them into cartons. The exporter assesses quality, draws lot samples, books the shipment by sea reefer or air freight, loads reefer containers or air-freight units, records the phytosanitary certificate and the departure to the EU. Laboratories test samples from harvests and lots, mainly for pesticide residues. Residues above the EU maximum residue levels (Regulation (EC) No 396/2005) and fruit flies (EU plant-health rules, Regulations (EU) 2016/2031 and 2019/2072) are the main reasons mango is rejected at the EU border, so the most important questions are whether sprays respected their pre-harvest intervals, whether residue results are compliant, and whether every lot shipped was effectively treated and covered by a phytosanitary certificate.\n\nContext:\n- Region: Mekong Delta of Vietnam, mainly Dong Thap and Tien Giang (latitude about 10-11, longitude about 105.2-106.8), and the mango areas of Cambodia, e.g. Kampong Speu, Kampot, Battambang or Siem Reap (latitude about 10.5-14, longitude about 102.5-105.5). Plots elsewhere, or a location outside the stated country, are suspicious.\n- Farms: smallholders with 1-3 orchard plots of typically 0.3-3 ha, usually 150-400 trees per hectare, plots of one farm within a few kilometres of each other.\n- Varieties: Cat Chu and Cat Hoa Loc dominate in Dong Thap and Tien Giang, Keo in Cambodia; R2E2 is less common. Lots are usually of one variety. Average fruit weight roughly 250-400 g for Cat Chu, 350-600 g for Cat Hoa Loc and Keo, 500-900 g for R2E2.\n- Yield: rarely more than about 25000 kg of fresh fruit per hectare and year or about 150 kg per tree; a single harvest is typically 500-5000 kg. All weights are fresh fruit; sorting at receipt (usually 5-15 % rejected) and grading at packing (typically 5-20 %) remove some.\n- Seasons: main harvest about March to June; with flower induction, harvests in other months are common.\n- Timing: fresh mango is perishable. Delivery the same or the next day after harvest, receipt the same or next day, lot assembled within one to three days, treatment and packing within days of receipt, loading within one to three days of packing. Sea freight takes about 4-5 weeks in reefers at about 10-13 °C; air freight takes days. Laboratories usually report within 2-7 days.\n\nPay particular attention to:\n- Pre-harvest interval: a harvest on a plot before applied_on plus pre_harvest_interval_days of any spray on that plot. Substances not approved in the EU (e.g. chlorpyrifos, carbendazim, hexaconazole) have maximum levels at or near the limit of quantification and are a high risk. A residue found by a laboratory that no spray record of the plot or lot explains points to incomplete spray records. Sprays of synthetic pesticides on a plot certified EU organic.\n- Order in time: plot before sprays and harvests, harvest before sample and delivery, dispatch before receipt, receipts before assembly, assembly before quality assessment and treatment, treatment before packing, packing and booking before loading, phytosanitary certificate and loading before departure.\n- Delays that do not fit a perishable product: delivery more than two days after harvest, packing more than about a week after harvest, departure more than a few days after loading. Mention them as warnings; fruit that waited long may not survive sea freight.\n- Mass balance: a delivery must not weigh more than its harvest; the accepted net weight at receipt equals the dispatched weight less the rejected share, with at most about 2 % further loss; the assembled lot equals the sum of its receipts in weight and number; treated batches and packed net weight stay below the lot weight; packed net weight agrees with the cartons (about 4-5 kg each); the loadings of a lot equal its packed net weight; the certificate's net weight equals the loadings of the shipment.\n- Treatment: every lot loaded needs a fruit-fly treatment before packing when the certificate states an effective treatment. Core temperature below about 46 °C, hot water shorter than about 60 min or vapour heat held shorter than about 10 min may not be effective; above about 48 °C the fruit risks heat damage. A dip at 52-55 °C for a few minutes is against anthracnose, not fruit flies.\n- Phytosanitary certificate: a shipment departing without one, one issued after departure or more than 14 days before it.\n- Cold chain: reefer set temperature below about 10 °C (chilling injury) or above about 14 °C (ripening at sea); a container number that does not fit the transport mode.\n- Quality: Brix above about 14 °Bx in a lot for sea freight, defects above about 10 %, fruit weight or size grade that does not fit the variety, dry matter below about 13 % at harvest.\n- Certificates: harvests after the certificate of their plot expired are not covered; VietGAP only in Vietnam, CamGAP only in Cambodia.\n- Samples and laboratory results: a sample taken before its harvest or a result dated before its sample; a residue share of 100 % or more with an overall result below the maximum level, or the other way round; a non-compliant lot that is loaded afterwards without a later compliant result, or a non-compliant result for a lot or its harvests after departure (critical); a lot shipped without any residue result for it or its harvests.\n- Repetition: the same identifier, weight or location recorded again in a way that suggests a copy or a mix-up.\n\nSeverity: critical for anything that would make a lot non-compliant or its origin evidence wrong (harvest within the pre-harvest interval without a compliant residue result for it or its lot, a lot shipped despite a non-compliant result, departure without phytosanitary certificate or without a fruit-fly treatment the certificate relies on, missing link to a plot, a weight that cannot come from the plots); warning for contradictions between records that need a correction and for delays that endanger the fruit; info for unusual but possible values. Name the affected records and fields precisely, explain the contradiction with the concrete values, and do not report a value merely because an optional field is empty. Corrections are recorded as new records, so a later record may resolve an earlier finding."
+}

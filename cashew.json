@@ -1,0 +1,805 @@
+{
+  "product": "cashew",
+  "schema_id_prefix": "origin.cashew.",
+  "supplier_types": [
+    {
+      "label": "farmer",
+      "description": "Smallholder who grows cashew trees, collects the fallen nuts, sun-dries them and delivers the raw cashew nuts (RCN) to the exporter."
+    },
+    {
+      "label": "processor",
+      "description": "Processing plant that turns the exporter's RCN lots into kernels (steaming or roasting, shelling, drying, peeling, grading) and packs them for export."
+    },
+    {
+      "label": "lab",
+      "description": "Accredited laboratory that tests samples of harvests and lots, e.g. for moisture, pesticide residues, aflatoxins and Salmonella."
+    }
+  ],
+  "modules": [
+    {
+      "id": "farm",
+      "audience": "farmer",
+      "description": "Plots, harvests of raw cashew nuts, samples and deliveries, recorded by the farmers themselves at the farm.",
+      "event_types": ["plot_registered", "harvest_recorded", "sample_taken", "delivery_dispatched"]
+    },
+    {
+      "id": "processing",
+      "audience": "processor",
+      "description": "Processing of the exporter's RCN lots into kernels and packing of the kernels by grade, recorded by the processing plant.",
+      "event_types": ["processing_recorded", "packing_recorded"]
+    },
+    {
+      "id": "intake",
+      "audience": "exporter",
+      "description": "Certificates of the plots, receipt of the deliveries with cutting test, RCN lots, kernel quality and samples, recorded by the exporter.",
+      "event_types": [
+        "farm_certificate_recorded",
+        "delivery_received",
+        "lot_opened",
+        "lot_assembled",
+        "quality_assessed",
+        "lot_sample_taken"
+      ]
+    },
+    {
+      "id": "lab",
+      "audience": "lab",
+      "description": "Results for samples of harvests (RCN) and lots (kernels), e.g. moisture, pesticide residues, aflatoxins and Salmonella, recorded by the laboratory.",
+      "event_types": ["lab_result_recorded", "lot_lab_result_recorded"]
+    },
+    {
+      "id": "export",
+      "audience": "exporter",
+      "description": "Booking, container loading and departure of the shipment of kernels, recorded by the exporter.",
+      "event_types": ["shipment_booked", "container_loaded", "shipment_departed"]
+    }
+  ],
+  "event_types": {
+    "plot_registered": {
+      "description": "Recorded by the farmer once per plot before its first harvest. The plot is the unit of origin: every harvest refers to it. A farm usually has 1–3 plots of cashew trees.",
+      "fields": [
+        {
+          "key": "plot_id",
+          "type": "id",
+          "prefix": "PLOT",
+          "required": true,
+          "description": "Identifier of the plot, unique within the supply chain."
+        },
+        {
+          "key": "farm_code",
+          "type": "text",
+          "description": "Code of the farm as used by the exporter, if any. The farmer's company itself is known from the author of the record."
+        },
+        {
+          "key": "geolocation",
+          "type": "geo_point",
+          "required": true,
+          "description": "Location of the plot (WGS 84). Plots of one farm usually lie within a few kilometres of each other. Cambodian cashew comes mainly from Kampong Thom (latitude about 12.2–13.3, longitude 104.3–105.6), Preah Vihear (13.3–14.4, 104.3–106) and Ratanakiri (13.3–14.7, 106.5–107.7); Vietnamese cashew mainly from Binh Phuoc (11.3–12.3, 106.4–107.4)."
+        },
+        {
+          "key": "area_ha",
+          "type": "area_ha",
+          "required": true,
+          "description": "Size of the plot in hectares. Smallholder plots are typically 0.5–5 ha; yield per hectare and season is usually 700–1500 kg of RCN and rarely exceeds 2500 kg."
+        },
+        {
+          "key": "tree_count",
+          "type": "count_positive",
+          "description": "Number of cashew trees on the plot. Usually 100–200 trees per hectare (spacing of about 7–10 m); more than about 400 per hectare is unusual. A mature tree yields roughly 5–15 kg of RCN per season."
+        },
+        {
+          "key": "planted_on",
+          "type": "date",
+          "description": "Day the trees were planted, or the main planting if trees were planted over several years. Trees bear their first nuts after about 3 years and reach full yield after about 6–8 years, so large harvests from a young plot are implausible."
+        },
+        {
+          "key": "country",
+          "type": "country",
+          "required": true,
+          "description": "Country of the plot as ISO 3166-1 alpha-2 code, e.g. KH or VN."
+        }
+      ]
+    },
+    "harvest_recorded": {
+      "description": "Recorded by the farmer for the nuts collected on a registered plot over a few days, once they have been separated from the cashew apple and sun-dried. The result is raw cashew nuts in shell (RCN). All weights from the harvest to the assembled lot are RCN; kernels come only from processing. The season runs from about January to May; a plot usually has several harvests per season, each followed by one delivery.",
+      "fields": [
+        {
+          "key": "harvest_id",
+          "type": "id",
+          "prefix": "HRV",
+          "required": true,
+          "description": "Identifier of the harvest, unique within the supply chain."
+        },
+        {
+          "key": "plot_id",
+          "type": "ref",
+          "ref": "plot_registered/plot_id",
+          "required": true,
+          "description": "Plot the nuts were collected on. Must be a plot of the same farmer, registered before the harvest."
+        },
+        {
+          "key": "harvested_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the nuts were collected, or the last day if collected over several days. Normally between January and May, not in the future and not after the delivery of the harvest."
+        },
+        {
+          "key": "drying_days",
+          "type": "measure",
+          "unit": "days",
+          "min": 0,
+          "description": "Days the nuts were sun-dried after collection, usually 2–3 days until the moisture is below about 10 %."
+        },
+        {
+          "key": "quantity_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Weight of the dried RCN from this harvest in kilograms. Typically 200–1500 kg per harvest; together with the plot area it should stay below about 2500 kg per hectare and season, and with the tree count below about 15 kg per tree."
+        }
+      ]
+    },
+    "sample_taken": {
+      "description": "Recorded by the farmer when taking a sample of a harvest for a laboratory, e.g. for a moisture, KOR or pesticide residue test requested by the exporter. The farmer hands the sample to the laboratory with a slip showing the sample identifier; the laboratory records its result with that identifier. Several samples per harvest are possible; most harvests have none.",
+      "fields": [
+        {
+          "key": "sample_id",
+          "type": "id",
+          "prefix": "SMP",
+          "check_char": true,
+          "required": true,
+          "description": "Identifier of the sample, unique within the supply chain. Ends with a check character so that typing errors of the laboratory are caught on entry."
+        },
+        {
+          "key": "harvest_id",
+          "type": "ref",
+          "ref": "harvest_recorded/harvest_id",
+          "required": true,
+          "description": "Harvest the sample was taken from. Must be a harvest of the same farmer."
+        },
+        {
+          "key": "taken_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the sample was taken. Not before the harvest and not in the future; usually before or around the delivery of the harvest."
+        },
+        {
+          "key": "quantity_g",
+          "type": "measure",
+          "unit": "g",
+          "min": 0,
+          "description": "Weight of the sample in grams, typically 500–1000 g of RCN."
+        }
+      ]
+    },
+    "delivery_dispatched": {
+      "description": "Recorded by the farmer when the RCN of a harvest is handed over for transport to the exporter. Exactly one delivery per harvest, usually within a few days to weeks after it; the exporter confirms it with a receipt.",
+      "fields": [
+        {
+          "key": "delivery_id",
+          "type": "id",
+          "prefix": "DLV",
+          "required": true,
+          "description": "Identifier of the delivery, unique within the supply chain."
+        },
+        {
+          "key": "harvest_id",
+          "type": "ref",
+          "ref": "harvest_recorded/harvest_id",
+          "required": true,
+          "description": "Harvest this delivery comes from. The delivery must not happen before the harvest."
+        },
+        {
+          "key": "quantity_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Weight of RCN handed over in kilograms. Should equal the weight of the harvest; it must not exceed it."
+        },
+        {
+          "key": "bags",
+          "type": "count_positive",
+          "description": "Number of bags, usually 3–20; a bag holds about 80 kg of RCN, so the weight should be roughly the number of bags times 80 kg."
+        }
+      ]
+    },
+    "farm_certificate_recorded": {
+      "description": "Recorded by the exporter for a plot that holds a certificate, usually as part of a group certification of smallholders. At most one current certificate per plot and scheme; plots without certificate are possible but worth noting.",
+      "fields": [
+        {
+          "key": "certificate_id",
+          "type": "id",
+          "required": true,
+          "description": "Number of the certificate as issued by the certification body or scheme."
+        },
+        {
+          "key": "plot_id",
+          "type": "ref",
+          "ref": "plot_registered/plot_id",
+          "required": true,
+          "description": "Certified plot."
+        },
+        {
+          "key": "farm_code",
+          "type": "text",
+          "description": "Code of the certified farm or group member as on the certificate."
+        },
+        {
+          "key": "scheme",
+          "type": "enum",
+          "values": ["eu_organic", "fairtrade"],
+          "required": true,
+          "description": "Certification scheme. Organic cashew is common in Cambodia; on an organic plot, synthetic pesticide residues in a harvest sample contradict the certificate."
+        },
+        {
+          "key": "valid_until",
+          "type": "date",
+          "required": true,
+          "description": "Last day the certificate is valid. Harvests after this date are not covered; expiry within the next weeks deserves attention."
+        }
+      ]
+    },
+    "delivery_received": {
+      "description": "Recorded by the exporter when a delivery of RCN arrives at the warehouse, together with the cutting test of a sample of it. Assigns the delivery to a lot. Usually 1–7 days after dispatch, longer if the RCN crosses the border from Cambodia to Vietnam.",
+      "fields": [
+        {
+          "key": "delivery_id",
+          "type": "ref",
+          "ref": "delivery_dispatched/delivery_id",
+          "required": true,
+          "description": "Delivery that arrived."
+        },
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "RCN lot the delivery is added to."
+        },
+        {
+          "key": "net_weight_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Net weight of RCN weighed at receipt in kilograms. Deviates from the dispatched weight by at most about 2 %; a larger loss indicates a problem in transport, wet nuts or recording."
+        },
+        {
+          "key": "moisture_pct",
+          "type": "percent",
+          "description": "Moisture content of the RCN measured at receipt. Usually 8–10 %; above 10 % risks mould and loss of kernel quality in storage."
+        },
+        {
+          "key": "nut_count_per_kg",
+          "type": "count",
+          "description": "Number of nuts per kilogram in the cutting test. Usually 160–220; fewer nuts mean larger nuts. Above about 230 points to small or immature nuts."
+        },
+        {
+          "key": "kor",
+          "type": "measure",
+          "unit": "lb/80kg",
+          "min": 0,
+          "max": 70,
+          "description": "Kernel outturn ratio from the cutting test: pounds of usable kernel in an 80 kg bag of RCN. Usually 44–54; Cambodian RCN often reaches about 48–52. Below about 44 is poor quality, above about 56 is implausible."
+        }
+      ]
+    },
+    "lot_opened": {
+      "description": "Recorded by the exporter when a new RCN lot is opened. Deliveries are added to it until it is assembled; one lot usually collects many deliveries, since a container of kernels needs roughly 60 t of RCN.",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "id",
+          "prefix": "LOT",
+          "required": true,
+          "description": "Identifier of the lot, unique within the supply chain. Follows the lot from RCN through processing, packing, quality assessment, container and shipment."
+        },
+        {
+          "key": "crop_year",
+          "type": "code",
+          "pattern": "^20[0-9]{2}$",
+          "description": "Crop year of the RCN in the lot, e.g. 2026. RCN can be stored for months, so processing in the following year is possible; harvests of other crop years in the lot are worth noting."
+        }
+      ]
+    },
+    "lot_assembled": {
+      "description": "Recorded by the exporter when an RCN lot is complete and no further deliveries are added. Comes after the last receipt of the lot and before its processing. The weight is still RCN.",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Assembled lot."
+        },
+        {
+          "key": "weight_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Total weight of RCN in the lot in kilograms. Should equal the sum of the net weights received for this lot."
+        },
+        {
+          "key": "delivery_count",
+          "type": "count",
+          "required": true,
+          "description": "Number of deliveries in the lot. Should equal the number of receipts recorded for this lot."
+        },
+        {
+          "key": "kor",
+          "type": "measure",
+          "unit": "lb/80kg",
+          "min": 0,
+          "max": 70,
+          "description": "Average kernel outturn ratio of the lot in pounds per 80 kg bag, weighted by the receipts. Should lie within the range of the cutting tests of its deliveries; it predicts the kernel output of processing."
+        }
+      ]
+    },
+    "processing_recorded": {
+      "description": "Recorded by the processing plant when it has processed RCN of the exporter's lot into kernels: steaming or roasting, shelling, drying of the kernels and peeling. One or more runs per lot, after the lot is assembled. From here on all weights are kernels: kernel output is typically 22–28 % of the RCN input, roughly a quarter, and should not clearly exceed what the KOR of the lot implies (KOR × 0.567 %, e.g. 50 lb/80 kg ≈ 28 %).",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "external_ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Identifier of the exporter's lot as on the delivery note or QR code. The lot is recorded by the exporter in another company's records; whether it exists shows only in the flow of goods."
+        },
+        {
+          "key": "started_on",
+          "type": "date",
+          "description": "Day processing of this run started. Not before the lot is assembled."
+        },
+        {
+          "key": "completed_on",
+          "type": "date",
+          "required": true,
+          "description": "Day processing of this run was completed, usually days to a few weeks after it started and before packing."
+        },
+        {
+          "key": "country",
+          "type": "country",
+          "required": true,
+          "description": "Country of the processing plant as ISO 3166-1 alpha-2 code, e.g. VN or KH. Much Cambodian RCN is processed in Vietnam, so plots in KH with processing in VN are plausible; the reverse is unusual."
+        },
+        {
+          "key": "conditioning",
+          "type": "enum",
+          "values": ["steaming", "drum_roasting", "oil_bath_roasting"],
+          "description": "Treatment of the RCN before shelling to loosen the shell. Steaming is most common in Vietnam and Cambodia."
+        },
+        {
+          "key": "shelling",
+          "type": "enum",
+          "values": ["manual", "mechanical"],
+          "description": "How the nuts were shelled. Mechanical shelling breaks more kernels than manual shelling."
+        },
+        {
+          "key": "peeling",
+          "type": "enum",
+          "values": ["manual", "mechanical"],
+          "description": "How the testa was removed from the dried kernels."
+        },
+        {
+          "key": "rcn_input_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Weight of RCN processed in this run in kilograms. Together with the other runs of the lot it must not exceed the weight of the assembled lot."
+        },
+        {
+          "key": "kernel_output_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Weight of peeled kernels of all grades, including pieces, from this run in kilograms. Typically 22–28 % of the RCN input; below about 20 % or above about 30 % needs an explanation, as a higher output may point to kernels from other origins mixed in."
+        }
+      ]
+    },
+    "packing_recorded": {
+      "description": "Recorded by the processing plant when kernels of one grade from the exporter's lot have been graded and packed for export, usually in cartons of 50 lb (22.68 kg) holding two tins or bags of 25 lb, vacuum packed. Several records per lot, one per grade. The packed weights of a lot together must not exceed its kernel output.",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "external_ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Identifier of the exporter's lot as on the delivery note or QR code. The lot is recorded by the exporter in another company's records; whether it exists shows only in the flow of goods."
+        },
+        {
+          "key": "packed_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the kernels were packed. After processing of the lot was completed and before loading."
+        },
+        {
+          "key": "grade",
+          "type": "enum",
+          "values": [
+            "w180",
+            "w210",
+            "w240",
+            "w280",
+            "w320",
+            "w450",
+            "w500",
+            "scorched_wholes",
+            "splits",
+            "butts",
+            "pieces"
+          ],
+          "required": true,
+          "description": "Grade of the kernels. Wxxx are white wholes with the number of kernels per pound (e.g. W320: 300–320 per lb); W320 and W240 are the most traded. Splits, butts and pieces are broken kernels."
+        },
+        {
+          "key": "packaging",
+          "type": "enum",
+          "values": ["tins", "flexible_bags"],
+          "description": "Inner packaging in the cartons."
+        },
+        {
+          "key": "packing_method",
+          "type": "enum",
+          "values": ["vacuum", "vacuum_gas_flushed", "not_vacuum"],
+          "description": "Whether the packs were vacuum packed, possibly flushed with CO2 or nitrogen. Export kernels are normally vacuum packed to prevent insects and rancidity."
+        },
+        {
+          "key": "cartons",
+          "type": "count_positive",
+          "required": true,
+          "description": "Number of cartons packed."
+        },
+        {
+          "key": "net_weight_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Net weight of kernels packed in kilograms. With standard 50 lb cartons it equals the number of cartons times 22.68 kg."
+        },
+        {
+          "key": "batch_code",
+          "type": "text",
+          "description": "Production or batch code printed on the cartons."
+        }
+      ]
+    },
+    "quality_assessed": {
+      "description": "Recorded by the exporter after assessing the kernels of a processed and packed lot, before loading. Weights and values refer to kernels, not RCN.",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Assessed lot."
+        },
+        {
+          "key": "grade",
+          "type": "enum",
+          "values": [
+            "w180",
+            "w210",
+            "w240",
+            "w280",
+            "w320",
+            "w450",
+            "w500",
+            "scorched_wholes",
+            "splits",
+            "butts",
+            "pieces"
+          ],
+          "required": true,
+          "description": "Main grade assessed for export. Should be one of the grades packed for the lot."
+        },
+        {
+          "key": "count_per_lb",
+          "type": "count",
+          "description": "Number of whole kernels per pound in the assessed sample. Must fit the grade, e.g. 170–180 for W180, 220–240 for W240, 300–320 for W320, 400–450 for W450."
+        },
+        {
+          "key": "moisture_pct",
+          "type": "percent",
+          "description": "Moisture content of the kernels. Usually 3–5 %; buyers require at most about 5 %. RCN-like values of 8–10 % on kernels indicate a mix-up or insufficient drying."
+        },
+        {
+          "key": "broken_pct",
+          "type": "percent",
+          "description": "Share of broken kernels in a whole grade in percent. Usually only a few percent; above about 10 % points to poor shelling or peeling or a wrong grade."
+        }
+      ]
+    },
+    "lot_sample_taken": {
+      "description": "Recorded by the exporter when drawing a sample of the packed kernels of a lot for a laboratory, to have aflatoxins, Salmonella, moisture and pesticide residues tested as EU buyers require. Usually after packing and before loading. The sample goes to the laboratory with its identifier; the laboratory records its result with it.",
+      "fields": [
+        {
+          "key": "sample_id",
+          "type": "id",
+          "prefix": "LSM",
+          "check_char": true,
+          "required": true,
+          "description": "Identifier of the sample, unique within the supply chain. Ends with a check character so that typing errors of the laboratory are caught on entry."
+        },
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Lot the sample was drawn from."
+        },
+        {
+          "key": "taken_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the sample was drawn. Usually after the lot is packed and before it is loaded."
+        },
+        {
+          "key": "quantity_g",
+          "type": "measure",
+          "unit": "g",
+          "min": 0,
+          "description": "Weight of the sample in grams, drawn from several cartons; typically 1000–5000 g of kernels, more for aflatoxin testing of large lots."
+        }
+      ]
+    },
+    "lab_result_recorded": {
+      "description": "Recorded by the laboratory for a sample of RCN a farmer took from a harvest. The laboratory does not see the farmer's records; it links its result to the sample only through the identifier on the slip. A result usually follows the sample within 3–14 days.",
+      "fields": [
+        {
+          "key": "sample_id",
+          "type": "external_ref",
+          "ref": "sample_taken/sample_id",
+          "required": true,
+          "description": "Identifier of the sample as on the slip or QR code. The sample is recorded by the farmer in another company's records; whether it exists shows only in the flow of goods."
+        },
+        {
+          "key": "report_no",
+          "type": "text",
+          "description": "Number of the test report issued by the laboratory."
+        },
+        {
+          "key": "tested_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the analysis was completed. After the sample was taken, usually within two weeks."
+        },
+        {
+          "key": "moisture_pct",
+          "type": "percent",
+          "description": "Moisture content of the RCN. Usually 8–10 %; above 10 % risks mould in storage."
+        },
+        {
+          "key": "kor",
+          "type": "measure",
+          "unit": "lb/80kg",
+          "min": 0,
+          "max": 70,
+          "description": "Kernel outturn ratio in pounds of usable kernel per 80 kg bag of RCN. Usually 44–54; should be close to the cutting test at receipt of the same harvest."
+        },
+        {
+          "key": "residue_screen",
+          "type": "enum",
+          "values": ["not_detected", "below_mrl", "above_mrl"],
+          "required": true,
+          "description": "Overall result of the pesticide residue screening against the EU maximum residue levels (Regulation (EC) No 396/2005): no residue detected, residues detected but all below their maximum level, or at least one residue above it."
+        },
+        {
+          "key": "residues_detected",
+          "type": "count",
+          "description": "Number of active substances detected. Should be 0 if no residue was detected."
+        },
+        {
+          "key": "highest_residue",
+          "type": "text",
+          "description": "Active substance with the highest residue relative to its maximum level, if any residue was detected."
+        },
+        {
+          "key": "highest_residue_mrl_pct",
+          "type": "measure",
+          "unit": "%",
+          "min": 0,
+          "description": "Residue of that substance as a share of its EU maximum residue level in percent; 100 % or more means the maximum level is exceeded. Must agree with the overall result of the screening."
+        },
+        {
+          "key": "assessment",
+          "type": "enum",
+          "values": ["compliant", "non_compliant", "inconclusive"],
+          "required": true,
+          "description": "Conclusion of the laboratory for the sample. A residue above its maximum level makes the sample non-compliant."
+        }
+      ]
+    },
+    "lot_lab_result_recorded": {
+      "description": "Recorded by the laboratory for a sample of kernels of a lot drawn by the exporter. A non-compliant result means the lot should not be shipped to the EU as it is; loading it afterwards needs an explanation, e.g. a new sample with a compliant result.",
+      "fields": [
+        {
+          "key": "sample_id",
+          "type": "external_ref",
+          "ref": "lot_sample_taken/sample_id",
+          "required": true,
+          "description": "Identifier of the sample as on the slip or QR code. The sample is recorded by the exporter in another company's records; whether it exists shows only in the flow of goods."
+        },
+        {
+          "key": "report_no",
+          "type": "text",
+          "description": "Number of the test report issued by the laboratory."
+        },
+        {
+          "key": "tested_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the analysis was completed. After the sample was drawn, usually within two weeks and before the lot departs."
+        },
+        {
+          "key": "aflatoxin_b1_ug_kg",
+          "type": "measure",
+          "unit": "µg/kg",
+          "min": 0,
+          "description": "Aflatoxin B1 in micrograms per kilogram. Regulation (EU) 2023/915 sets maximum levels for aflatoxins in tree nuts; for kernels intended for direct human consumption the level for B1 is 2 µg/kg. Cashew kernels usually show little or no aflatoxin; must not exceed the total aflatoxins."
+        },
+        {
+          "key": "aflatoxin_total_ug_kg",
+          "type": "measure",
+          "unit": "µg/kg",
+          "min": 0,
+          "description": "Sum of aflatoxins B1, B2, G1 and G2 in micrograms per kilogram. The EU maximum level for tree nuts intended for direct human consumption is 4 µg/kg. Must be at least the value for B1."
+        },
+        {
+          "key": "salmonella",
+          "type": "enum",
+          "values": ["not_detected", "detected"],
+          "description": "Result of the Salmonella test, usually in 25 g. Kernels are eaten without further heating, so buyers require not detected; detected makes the sample non-compliant."
+        },
+        {
+          "key": "moisture_pct",
+          "type": "percent",
+          "description": "Moisture content of the kernels. Usually 3–5 %; buyers require at most about 5 %."
+        },
+        {
+          "key": "residue_screen",
+          "type": "enum",
+          "values": ["not_detected", "below_mrl", "above_mrl"],
+          "description": "Overall result of the pesticide residue screening against the EU maximum residue levels (Regulation (EC) No 396/2005): no residue detected, residues detected but all below their maximum level, or at least one residue above it. Empty if the sample was not screened for residues, e.g. when only mycotoxins or Salmonella were tested."
+        },
+        {
+          "key": "residues_detected",
+          "type": "count",
+          "description": "Number of active substances detected. Should be 0 if no residue was detected."
+        },
+        {
+          "key": "highest_residue",
+          "type": "text",
+          "description": "Active substance with the highest residue relative to its maximum level, if any residue was detected."
+        },
+        {
+          "key": "highest_residue_mrl_pct",
+          "type": "measure",
+          "unit": "%",
+          "min": 0,
+          "description": "Residue of that substance as a share of its EU maximum residue level in percent; 100 % or more means the maximum level is exceeded. Must agree with the overall result of the screening."
+        },
+        {
+          "key": "assessment",
+          "type": "enum",
+          "values": ["compliant", "non_compliant", "inconclusive"],
+          "required": true,
+          "description": "Conclusion of the laboratory for the sample. Aflatoxins above their maximum levels, Salmonella detected or a residue above its maximum level make the sample non-compliant."
+        }
+      ]
+    },
+    "shipment_booked": {
+      "description": "Recorded by the exporter when a shipment is booked with a shipping line. One shipment carries one or more containers of kernels.",
+      "fields": [
+        {
+          "key": "shipment_id",
+          "type": "id",
+          "prefix": "SHP",
+          "required": true,
+          "description": "Identifier of the shipment, unique within the supply chain."
+        },
+        {
+          "key": "booking_ref",
+          "type": "text",
+          "description": "Booking reference of the shipping line."
+        },
+        {
+          "key": "port_of_loading",
+          "type": "code",
+          "pattern": "^[A-Z]{2}[A-Z2-9]{3}$",
+          "description": "Port of loading as UN/LOCODE, e.g. VNSGN (Ho Chi Minh City) or KHKOS (Sihanoukville). Should be in the country where the lot was processed."
+        },
+        {
+          "key": "port_of_discharge",
+          "type": "code",
+          "pattern": "^[A-Z]{2}[A-Z2-9]{3}$",
+          "description": "Port of discharge as UN/LOCODE, e.g. NLRTM (Rotterdam) or DEHAM (Hamburg)."
+        },
+        {
+          "key": "consignee",
+          "type": "text",
+          "description": "Company receiving the shipment, e.g. the importer or nut roaster."
+        },
+        {
+          "key": "hs_code",
+          "type": "code",
+          "pattern": "^[0-9]{6}$",
+          "description": "Customs tariff number (HS code) of the goods; 080132 is cashew nuts, shelled. 080131 (in shell) would contradict a shipment of kernels."
+        }
+      ]
+    },
+    "container_loaded": {
+      "description": "Recorded by the exporter when packed kernels of a lot are loaded into a container of a booked shipment. Comes after packing and the quality assessment of the lot. A lot may fill one or more containers.",
+      "fields": [
+        {
+          "key": "container_id",
+          "type": "code",
+          "pattern": "^[A-Z]{4}[0-9]{7}$",
+          "required": true,
+          "description": "Container number according to ISO 6346, e.g. MSKU1234567."
+        },
+        {
+          "key": "seal_no",
+          "type": "text",
+          "description": "Number of the seal on the container door."
+        },
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Lot loaded into the container."
+        },
+        {
+          "key": "shipment_id",
+          "type": "ref",
+          "ref": "shipment_booked/shipment_id",
+          "required": true,
+          "description": "Shipment the container belongs to."
+        },
+        {
+          "key": "cartons",
+          "type": "count_positive",
+          "description": "Number of cartons loaded. A 20-foot container usually holds about 700 cartons of 50 lb."
+        },
+        {
+          "key": "net_weight_kg",
+          "type": "weight_kg",
+          "description": "Net weight of kernels (not RCN) in the container in kilograms, typically about 15900 kg for 700 cartons of 22.68 kg. Together with the other containers of the lot it must not exceed the kernels packed for the lot; it is roughly a quarter of the lot's RCN weight, never close to it."
+        }
+      ]
+    },
+    "shipment_departed": {
+      "description": "Recorded by the exporter when the vessel carrying the shipment has left the port of loading. Comes after all containers are loaded.",
+      "fields": [
+        {
+          "key": "shipment_id",
+          "type": "ref",
+          "ref": "shipment_booked/shipment_id",
+          "required": true,
+          "description": "Shipment that departed."
+        },
+        {
+          "key": "bill_of_lading",
+          "type": "text",
+          "description": "Number of the bill of lading issued by the shipping line."
+        },
+        {
+          "key": "vessel",
+          "type": "text",
+          "description": "Name of the vessel."
+        }
+      ]
+    }
+  },
+  "rules": [
+    { "rule_id": "plot-harvest", "from": "plot_registered/plot_id", "to": "harvest_recorded/plot_id" },
+    { "rule_id": "plot-certificate", "from": "plot_registered/plot_id", "to": "farm_certificate_recorded/plot_id" },
+    { "rule_id": "harvest-delivery", "from": "harvest_recorded/harvest_id", "to": "delivery_dispatched/harvest_id" },
+    { "rule_id": "delivery-receipt", "from": "delivery_dispatched/delivery_id", "to": "delivery_received/delivery_id" },
+    { "rule_id": "lot-receipt", "from": "lot_opened/lot_id", "to": "delivery_received/lot_id" },
+    { "rule_id": "receipt-assembly", "from": "delivery_received/lot_id", "to": "lot_assembled/lot_id" },
+    { "rule_id": "lot-processing", "from": "lot_opened/lot_id", "to": "processing_recorded/lot_id" },
+    { "rule_id": "lot-packing", "from": "lot_opened/lot_id", "to": "packing_recorded/lot_id" },
+    { "rule_id": "assembly-quality", "from": "lot_assembled/lot_id", "to": "quality_assessed/lot_id" },
+    { "rule_id": "assembly-container", "from": "lot_assembled/lot_id", "to": "container_loaded/lot_id" },
+    { "rule_id": "booking-container", "from": "shipment_booked/shipment_id", "to": "container_loaded/shipment_id" },
+    { "rule_id": "container-departure", "from": "container_loaded/shipment_id", "to": "shipment_departed/shipment_id" },
+    { "rule_id": "harvest-sample", "from": "harvest_recorded/harvest_id", "to": "sample_taken/harvest_id" },
+    { "rule_id": "sample-result", "from": "sample_taken/sample_id", "to": "lab_result_recorded/sample_id" },
+    { "rule_id": "lot-sample", "from": "lot_opened/lot_id", "to": "lot_sample_taken/lot_id" },
+    { "rule_id": "lot-sample-result", "from": "lot_sample_taken/sample_id", "to": "lot_lab_result_recorded/sample_id" }
+  ],
+  "agent_instructions": "You check the records of a cashew supply chain for plausibility. Smallholder farmers in Cambodia and Vietnam register their plots, record harvests of raw cashew nuts in shell (RCN) and dispatch deliveries; an exporter receives the deliveries, does a cutting test, bundles them into RCN lots and has a processing plant turn each lot into kernels and pack them by grade. The exporter then assesses the kernels, loads them into containers and ships them to the EU. Laboratories test samples that farmers take from harvests (RCN) and the exporter draws from lots (kernels). The records serve as evidence of origin and food safety, so the most important questions are whether the kernels can be traced back to the plots and whether the weights along the chain can come from them.\n\nContext:\n- Region: Cambodia, mainly Kampong Thom (latitude about 12.2-13.3, longitude 104.3-105.6), Preah Vihear (13.3-14.4, 104.3-106) and Ratanakiri (13.3-14.7, 106.5-107.7); Vietnam, mainly Binh Phuoc (11.3-12.3, 106.4-107.4). Plots elsewhere, or a location outside the stated country, are suspicious.\n- Farms: smallholders with 1-3 plots of typically 0.5-5 ha, usually 100-200 trees per hectare. Trees bear from about 3 years after planting and reach full yield after about 6-8 years.\n- Season: nuts are collected from about January to May, separated from the apple and sun-dried for 2-3 days. Harvests in other months are unusual.\n- Yield: usually 700-1500 kg of RCN per hectare and season, rarely above 2500 kg; roughly 5-15 kg per mature tree. A single harvest is typically 200-1500 kg; a bag holds about 80 kg.\n- Cutting test of RCN: moisture 8-10 %, 160-220 nuts per kg, kernel outturn ratio (KOR) 44-54 lb per 80 kg bag, Cambodian RCN often 48-52.\n- Two kinds of weight: from the harvest to the assembled lot all weights are RCN. From processing on all weights are kernels: kernel output is typically 22-28 % of the RCN input, roughly a quarter, and about KOR x 0.567 % (e.g. 50 lb/80 kg gives about 28 %). Packed weights, container net weights and lab results refer to kernels. A 20-foot container holds about 700 cartons of 50 lb (22.68 kg), about 15900 kg of kernels, which needs roughly 60 t of RCN.\n- Cross-border trade: much Cambodian RCN is traditionally processed in Vietnam, so plots in Cambodia with processing and port of loading in Vietnam are plausible, with longer transport between dispatch and receipt. Processing in Cambodia of Vietnamese RCN is unusual.\n\nPay particular attention to:\n- Order in time: plot before harvest, harvest before delivery, dispatch before receipt (usually 1-7 days later, longer across the border), receipt before the lot is assembled, processing after assembly, packing after processing, quality assessment, lot sample and loading after packing, all containers loaded before departure. A harvest must not be dated in the future or long before the trees could bear.\n- Mass balance across the change from RCN to kernels: a delivery must not weigh more than its harvest; the received net weight deviates from the dispatched weight by at most about 2 %; the assembled lot equals the sum of its receipts in weight and number; the RCN input of all processing runs of a lot does not exceed the lot weight; kernel output is about 22-28 % of the RCN input, and outside about 20-30 % needs an explanation; kernel output well above what the lot's KOR implies may mean RCN or kernels of other origins were mixed in (critical if the lot cannot come from its plots); the packed weights of a lot do not exceed its kernel output and match the number of cartons; the container net weights of a lot do not exceed its packed kernels. A container or packing weight close to the RCN weight of the lot means RCN and kernel weights were confused.\n- Gaps: a delivery without harvest, a harvest on a plot of another farmer, a lot without receipts, a lot loaded without processing or packing records, a processing or packing record for a lot that was never opened or assembled, a shipment departing without containers.\n- Quality: RCN moisture above 10 %, more than about 230 nuts per kg or a KOR below 44 or above 56; kernel moisture above 5 %; a kernel count per pound outside the grade (e.g. W320 must be 300-320 per lb); a high share of broken kernels in a whole grade; an assessed grade that was not packed for the lot.\n- Certificates: harvests after the certificate of their plot expired are not covered; pesticide residues in a harvest from an organic plot contradict the certificate.\n- Samples and laboratory results: a sample taken before its harvest or lot, or a result dated before its sample; a residue share of 100 % or more with an overall result below the maximum level, or the other way round; total aflatoxins lower than aflatoxin B1; aflatoxin B1 above 2 µg/kg or total aflatoxins above 4 µg/kg for kernels intended for direct consumption (Regulation (EU) 2023/915); Salmonella detected; an assessment of compliant despite one of these; a non-compliant lot that is loaded afterwards without a later compliant result (critical).\n- Shipment: a port of loading outside the country of processing, or an HS code for cashew in shell (080131) on a shipment of kernels.\n- Repetition: the same identifier, weight or location recorded again in a way that suggests a copy or a mix-up.\n\nSeverity: critical for anything that would make the origin evidence of a lot wrong or incomplete (location, missing link to a plot, kernel weight that cannot come from the RCN of the lot or the RCN that cannot come from the plots) and for a lot shipped despite a non-compliant laboratory result, especially aflatoxins or Salmonella; warning for contradictions between records that need a correction; info for unusual but possible values. Name the affected records and fields precisely, explain the contradiction with the concrete values, and do not report a value merely because an optional field is empty. Corrections are recorded as new records, so a later record may resolve an earlier finding."
+}

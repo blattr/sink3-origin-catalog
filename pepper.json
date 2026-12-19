@@ -1,0 +1,801 @@
+{
+  "product": "pepper",
+  "schema_id_prefix": "origin.pepper.",
+  "supplier_types": [
+    {
+      "label": "farmer",
+      "description": "Smallholder who grows pepper vines on posts, sprays, picks, threshes and dries the pepper and delivers the dried peppercorns to the exporter."
+    },
+    {
+      "label": "processor",
+      "description": "Service provider who cleans, sorts and steam-sterilises the exporter's lots, e.g. a pepper processing plant near the port."
+    },
+    {
+      "label": "lab",
+      "description": "Accredited laboratory that tests samples of harvests and lots, e.g. for pesticide residues and Salmonella."
+    }
+  ],
+  "modules": [
+    {
+      "id": "farm",
+      "audience": "farmer",
+      "description": "Plots, spray applications, harvests, samples and deliveries, recorded by the farmers themselves at the farm.",
+      "event_types": ["plot_registered", "spray_applied", "harvest_recorded", "sample_taken", "delivery_dispatched"]
+    },
+    {
+      "id": "processing",
+      "audience": "processor",
+      "description": "Cleaning, sorting and steam sterilisation of the exporter's lots, recorded by the processor.",
+      "event_types": ["processing_recorded", "sterilization_recorded"]
+    },
+    {
+      "id": "intake",
+      "audience": "exporter",
+      "description": "Certificates of the plots, receipt of the deliveries, lots, their quality and samples, recorded by the exporter.",
+      "event_types": [
+        "farm_certificate_recorded",
+        "delivery_received",
+        "lot_opened",
+        "lot_assembled",
+        "quality_assessed",
+        "lot_sample_taken"
+      ]
+    },
+    {
+      "id": "lab",
+      "audience": "lab",
+      "description": "Results for samples of harvests and lots, e.g. pesticide residues and Salmonella, recorded by the laboratory.",
+      "event_types": ["lab_result_recorded", "lot_lab_result_recorded"]
+    },
+    {
+      "id": "export",
+      "audience": "exporter",
+      "description": "Booking, container loading and departure of the shipment, recorded by the exporter.",
+      "event_types": ["shipment_booked", "container_loaded", "shipment_departed"]
+    }
+  ],
+  "event_types": {
+    "plot_registered": {
+      "description": "Recorded by the farmer once per plot before its first harvest. The plot is the unit of origin: every spray application, harvest and certificate refers to it. Pepper vines climb on posts, either living trees or concrete, brick or wooden posts. A farm usually has 1–3 plots.",
+      "fields": [
+        {
+          "key": "plot_id",
+          "type": "id",
+          "prefix": "PLOT",
+          "required": true,
+          "description": "Identifier of the plot, unique within the supply chain."
+        },
+        {
+          "key": "farm_code",
+          "type": "text",
+          "description": "Code of the farm as used by the exporter, if any. The farmer's company itself is known from the author of the record."
+        },
+        {
+          "key": "geolocation",
+          "type": "geo_point",
+          "required": true,
+          "description": "Location of the plot (WGS 84). Plots of one farm usually lie within a few kilometres of each other. Vietnamese pepper comes mainly from the Central Highlands and the South-East, around latitude 10.3–14.6 and longitude 106.4–109; Kampot pepper from Kampot and Kep, Cambodia, around latitude 10.4–11 and longitude 103.8–104.6."
+        },
+        {
+          "key": "area_ha",
+          "type": "area_ha",
+          "required": true,
+          "description": "Size of the plot in hectares. Smallholder plots are typically 0.3–2 ha, in Kampot often below 1 ha."
+        },
+        {
+          "key": "post_count",
+          "type": "count_positive",
+          "description": "Number of posts with pepper vines on the plot. Usually about 1100–2500 posts per hectare; a count far outside this range for the area deserves attention."
+        },
+        {
+          "key": "post_type",
+          "type": "enum",
+          "values": ["living", "concrete", "wood", "mixed"],
+          "description": "Kind of support the vines grow on: living trees (e.g. Gliricidia), concrete or brick posts, or wooden posts as traditional in Kampot."
+        },
+        {
+          "key": "variety",
+          "type": "text",
+          "description": "Pepper variety, e.g. Vinh Linh or Lada Belangtoeng in Vietnam, Kamchay or Lampong in Kampot."
+        },
+        {
+          "key": "planted_on",
+          "type": "date",
+          "description": "Day the vines were planted. Vines bear their first real crop in the third year; a harvest less than about two years after planting is implausible."
+        },
+        {
+          "key": "country",
+          "type": "country",
+          "required": true,
+          "description": "Country of the plot as ISO 3166-1 alpha-2 code, e.g. VN or KH."
+        }
+      ]
+    },
+    "spray_applied": {
+      "description": "Recorded by the farmer for each application of a plant protection product on a plot, e.g. fungicides against foot rot or insecticides against mealybugs. Pesticide residues are the main reason EU buyers reject pepper, so the pre-harvest interval must have passed before the next harvest of the plot. Several applications per plot and season are common.",
+      "fields": [
+        {
+          "key": "plot_id",
+          "type": "ref",
+          "ref": "plot_registered/plot_id",
+          "required": true,
+          "description": "Plot that was sprayed. Must be a plot of the same farmer, registered before the application."
+        },
+        {
+          "key": "applied_on",
+          "type": "date",
+          "required": true,
+          "description": "Day of the application. Not in the future. A harvest of the plot earlier than this date plus the pre-harvest interval risks residues above the EU maximum levels."
+        },
+        {
+          "key": "product",
+          "type": "text",
+          "required": true,
+          "description": "Trade name of the product as on the label."
+        },
+        {
+          "key": "active_substance",
+          "type": "text",
+          "required": true,
+          "description": "Active substance or substances of the product. Substances not approved in the EU usually have their maximum residue level at the limit of quantification, so any trace in the pepper exceeds it."
+        },
+        {
+          "key": "pre_harvest_interval_days",
+          "type": "measure",
+          "unit": "days",
+          "min": 0,
+          "required": true,
+          "description": "Pre-harvest interval from the label: minimum number of days between application and harvest, usually from a few days to several weeks."
+        },
+        {
+          "key": "target",
+          "type": "text",
+          "description": "Pest or disease treated, e.g. foot rot (Phytophthora), nematodes or mealybugs."
+        }
+      ]
+    },
+    "harvest_recorded": {
+      "description": "Recorded by the farmer for the pepper of one picking on a registered plot, once it is threshed and dried. Spikes are picked when the first berries turn yellow or red, threshed and sun-dried for 3–5 days to black pepper; fresh berries lose roughly two thirds of their weight. White pepper is made from ripe berries that are soaked for one to two weeks, decorticated and dried, and weighs considerably less than black pepper from the same berries. All weights from the harvest to the lot are dried pepper. Usually 1–4 harvests per plot and season; each harvest is followed by exactly one delivery to the exporter.",
+      "fields": [
+        {
+          "key": "harvest_id",
+          "type": "id",
+          "prefix": "HRV",
+          "required": true,
+          "description": "Identifier of the harvest, unique within the supply chain."
+        },
+        {
+          "key": "plot_id",
+          "type": "ref",
+          "ref": "plot_registered/plot_id",
+          "required": true,
+          "description": "Plot the pepper was picked on. Must be a plot of the same farmer, registered before the harvest."
+        },
+        {
+          "key": "harvested_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the spikes were picked. Not in the future, not after the delivery of the harvest, and not before the last spray application on the plot plus its pre-harvest interval. Main season in Vietnam roughly January–May, in Kampot roughly February–May."
+        },
+        {
+          "key": "product",
+          "type": "enum",
+          "values": ["black", "white", "red"],
+          "required": true,
+          "description": "Kind of pepper: black (green berries, dried with the skin), white (ripe berries, skin removed) or red (fully ripe berries, dried with the skin; mainly Kampot)."
+        },
+        {
+          "key": "drying_method",
+          "type": "enum",
+          "values": ["sun_ground", "sun_tarpaulin", "sun_raised", "mechanical"],
+          "description": "How the pepper was dried: in the sun directly on the ground, on tarpaulins or a concrete yard, on raised racks, or in a mechanical dryer. Drying on bare ground exposes the pepper to soil, animals and Salmonella."
+        },
+        {
+          "key": "drying_days",
+          "type": "measure",
+          "unit": "days",
+          "min": 0,
+          "description": "Days of drying, usually 3–5 in the sun, less in a mechanical dryer. Much shorter sun drying leaves the moisture too high."
+        },
+        {
+          "key": "quantity_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Weight of the dried pepper from this harvest in kilograms. Typically 200–3000 kg per harvest; together with the plot it should stay below about 5000 kg per hectare and about 5 kg per post and season, in Kampot well below."
+        }
+      ]
+    },
+    "sample_taken": {
+      "description": "Recorded by the farmer when taking a sample of a harvest for a laboratory, e.g. for a pesticide residue test requested by the exporter. The farmer hands the sample to the laboratory with a slip showing the sample identifier; the laboratory records its result with that identifier. Several samples per harvest are possible; most harvests have none.",
+      "fields": [
+        {
+          "key": "sample_id",
+          "type": "id",
+          "prefix": "SMP",
+          "check_char": true,
+          "required": true,
+          "description": "Identifier of the sample, unique within the supply chain. Ends with a check character so that typing errors of the laboratory are caught on entry."
+        },
+        {
+          "key": "harvest_id",
+          "type": "ref",
+          "ref": "harvest_recorded/harvest_id",
+          "required": true,
+          "description": "Harvest the sample was taken from. Must be a harvest of the same farmer."
+        },
+        {
+          "key": "taken_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the sample was taken. Not before the harvest and not in the future; usually before or around the delivery of the harvest."
+        },
+        {
+          "key": "quantity_g",
+          "type": "measure",
+          "unit": "g",
+          "min": 0,
+          "description": "Weight of the sample in grams, typically 200–500 g of dried pepper."
+        }
+      ]
+    },
+    "delivery_dispatched": {
+      "description": "Recorded by the farmer when the harvest is handed over for transport to the exporter, often through a collector. Exactly one delivery per harvest, within a few days to weeks after it; the exporter confirms it with a receipt.",
+      "fields": [
+        {
+          "key": "delivery_id",
+          "type": "id",
+          "prefix": "DLV",
+          "required": true,
+          "description": "Identifier of the delivery, unique within the supply chain."
+        },
+        {
+          "key": "harvest_id",
+          "type": "ref",
+          "ref": "harvest_recorded/harvest_id",
+          "required": true,
+          "description": "Harvest this delivery comes from. The delivery must not happen before the harvest and its drying."
+        },
+        {
+          "key": "quantity_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Weight of dried pepper handed over in kilograms. Should equal the weight of the harvest; it must not exceed it."
+        },
+        {
+          "key": "bags",
+          "type": "count_positive",
+          "description": "Number of bags; a bag holds roughly 50–60 kg."
+        }
+      ]
+    },
+    "farm_certificate_recorded": {
+      "description": "Recorded by the exporter for a plot that holds a certificate or is registered for the protected geographical indication Kampot pepper. At most one current certificate per plot and scheme; plots without certificate are possible but worth noting.",
+      "fields": [
+        {
+          "key": "certificate_id",
+          "type": "id",
+          "required": true,
+          "description": "Number of the certificate as issued by the certification scheme, or the registration number of the producer for Kampot pepper."
+        },
+        {
+          "key": "plot_id",
+          "type": "ref",
+          "ref": "plot_registered/plot_id",
+          "required": true,
+          "description": "Certified plot."
+        },
+        {
+          "key": "farm_code",
+          "type": "text",
+          "description": "Code of the certified farm as on the certificate."
+        },
+        {
+          "key": "scheme",
+          "type": "enum",
+          "values": ["rainforest_alliance", "eu_organic", "fairtrade", "kampot_pepper_pgi"],
+          "required": true,
+          "description": "Certification scheme. Kampot pepper is a protected geographical indication, managed by the Kampot Pepper Promotion Association; it covers only plots in Kampot and Kep, Cambodia."
+        },
+        {
+          "key": "valid_until",
+          "type": "date",
+          "required": true,
+          "description": "Last day the certificate is valid. Harvests after this date are not covered; expiry within the next weeks deserves attention."
+        }
+      ]
+    },
+    "delivery_received": {
+      "description": "Recorded by the exporter when a delivery of a farmer arrives at the warehouse. Assigns the delivery to a lot. Usually 1–3 days after dispatch.",
+      "fields": [
+        {
+          "key": "delivery_id",
+          "type": "ref",
+          "ref": "delivery_dispatched/delivery_id",
+          "required": true,
+          "description": "Delivery that arrived."
+        },
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Lot the delivery is added to. The kind of pepper of the harvest must match the lot."
+        },
+        {
+          "key": "net_weight_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Net weight of dried pepper weighed at receipt in kilograms. Deviates from the dispatched weight by at most about 2 %; a larger loss indicates a problem in transport or recording."
+        },
+        {
+          "key": "moisture_pct",
+          "type": "percent",
+          "description": "Moisture content measured at receipt. Well-dried pepper has about 11–13 %; above about 14 % needs further drying and risks mould."
+        },
+        {
+          "key": "bulk_density_g_l",
+          "type": "measure",
+          "unit": "g/l",
+          "min": 0,
+          "description": "Bulk density (litre weight) in grams per litre. Unsorted black pepper from farms is typically about 480–580 g/l; white pepper is heavier, around 600–650 g/l. Low values point to immature or light berries."
+        },
+        {
+          "key": "light_berries_pct",
+          "type": "percent",
+          "description": "Share of light (hollow or immature) berries by weight. Farm pepper usually has a few percent; much more points to early picking or poor drying."
+        }
+      ]
+    },
+    "lot_opened": {
+      "description": "Recorded by the exporter when a new lot is opened. Deliveries are added to it until it is assembled; a season has a few lots. A lot contains only one kind of pepper.",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "id",
+          "prefix": "LOT",
+          "required": true,
+          "description": "Identifier of the lot, unique within the supply chain. Follows the lot through processing, quality assessment, container and shipment."
+        },
+        {
+          "key": "product",
+          "type": "enum",
+          "values": ["black", "white", "red"],
+          "required": true,
+          "description": "Kind of pepper in the lot. Every harvest delivered into the lot must be of the same kind."
+        },
+        {
+          "key": "grade",
+          "type": "text",
+          "description": "Intended export grade, e.g. 500 g/l FAQ, 550 g/l, 570 g/l or ASTA for black pepper."
+        },
+        {
+          "key": "claim",
+          "type": "enum",
+          "values": ["rainforest_alliance", "eu_organic", "fairtrade", "kampot_pepper_pgi"],
+          "description": "Certification or geographical indication the lot is sold under, if any. Every delivery in the lot must then come from a plot with a valid certificate of this scheme at the time of harvest."
+        }
+      ]
+    },
+    "lot_assembled": {
+      "description": "Recorded by the exporter when a lot is complete and no further deliveries are added. Comes after the last receipt of the lot and before processing.",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Assembled lot."
+        },
+        {
+          "key": "weight_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Total weight of the lot in kilograms before processing. Should equal the sum of the net weights received for this lot."
+        },
+        {
+          "key": "delivery_count",
+          "type": "count",
+          "required": true,
+          "description": "Number of deliveries in the lot. Should equal the number of receipts recorded for this lot."
+        }
+      ]
+    },
+    "processing_recorded": {
+      "description": "Recorded by the processor after cleaning and sorting a lot of the exporter: removing dust, stones, stems and light berries by sieving, destoning and density sorting to reach an export grade. Comes after the lot is assembled and before sterilisation and loading. Usually one record per lot; if a lot is processed in several runs, the input weights add up to the weight of the lot.",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "external_ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Identifier of the exporter's lot as on the delivery note or label. The lot is recorded by the exporter in another company's records; whether it exists shows only in the flow of goods."
+        },
+        {
+          "key": "processed_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the processing was completed. After the lot was assembled and not in the future."
+        },
+        {
+          "key": "input_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Weight of pepper taken into processing in kilograms. Should equal the weight of the assembled lot, or a part of it."
+        },
+        {
+          "key": "output_kg",
+          "type": "weight_kg",
+          "required": true,
+          "description": "Weight of cleaned and sorted pepper in kilograms. Always below the input; the loss is typically 2–8 %, more when sorting farm pepper up to a high density grade. A loss below 1 % or above about 15 % deserves attention."
+        },
+        {
+          "key": "grade",
+          "type": "text",
+          "required": true,
+          "description": "Resulting grade, e.g. 500 g/l, 550 g/l, 570 g/l or ASTA for black pepper. Should match the intended grade of the lot."
+        },
+        {
+          "key": "bulk_density_g_l",
+          "type": "measure",
+          "unit": "g/l",
+          "min": 0,
+          "description": "Bulk density of the output in grams per litre. Must be at least the density of the stated grade, e.g. 550 g/l or more for 550 g/l."
+        }
+      ]
+    },
+    "sterilization_recorded": {
+      "description": "Recorded by the processor after steam sterilisation of a lot of the exporter, which reduces Salmonella and other microbes. Steam is the method accepted for the EU; fumigation with ethylene oxide is not permitted. Comes after processing and before the lot sample for the Salmonella test and before loading. The pepper is dried and cooled again after steaming, so its weight changes only slightly.",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "external_ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Identifier of the exporter's lot as on the delivery note or label. The lot is recorded by the exporter in another company's records; whether it exists shows only in the flow of goods."
+        },
+        {
+          "key": "sterilized_on",
+          "type": "date",
+          "required": true,
+          "description": "Day of the sterilisation. Not before the processing of the lot and not in the future."
+        },
+        {
+          "key": "temperature_c",
+          "type": "measure",
+          "unit": "°C",
+          "min": 0,
+          "max": 250,
+          "required": true,
+          "description": "Temperature of the pepper or steam during treatment, typically about 100–130 °C. Values below 100 °C do not achieve a reliable reduction of Salmonella."
+        },
+        {
+          "key": "duration_min",
+          "type": "measure",
+          "unit": "min",
+          "min": 0,
+          "required": true,
+          "description": "Holding time at that temperature in minutes, depending on the validated process from under one minute to several minutes."
+        },
+        {
+          "key": "output_kg",
+          "type": "weight_kg",
+          "description": "Weight of the sterilised and dried pepper in kilograms. Within about 1–2 % of the output of processing."
+        },
+        {
+          "key": "moisture_pct",
+          "type": "percent",
+          "description": "Moisture content after drying, at most about 12–13 %. Higher moisture after steaming lets microbes grow again."
+        },
+        {
+          "key": "batch_no",
+          "type": "text",
+          "description": "Number of the treatment batch or sterilisation certificate issued by the processor."
+        }
+      ]
+    },
+    "quality_assessed": {
+      "description": "Recorded by the exporter after the quality assessment of a lot as it is to be shipped, i.e. after processing and sterilisation if they took place, usually within a few days.",
+      "fields": [
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Assessed lot."
+        },
+        {
+          "key": "bulk_density_g_l",
+          "type": "measure",
+          "unit": "g/l",
+          "min": 0,
+          "required": true,
+          "description": "Bulk density in grams per litre. Must reach the grade of the lot, e.g. at least 550 g/l for a 550 g/l grade; black pepper rarely exceeds about 600 g/l."
+        },
+        {
+          "key": "moisture_pct",
+          "type": "percent",
+          "description": "Moisture content. Export grades usually require at most 12.5–13 %, ASTA and many EU buyers about 12 %."
+        },
+        {
+          "key": "light_berries_pct",
+          "type": "percent",
+          "description": "Share of light berries by weight. Sorted export grades usually have only a few percent at most; it should be lower than at receipt."
+        },
+        {
+          "key": "extraneous_matter_pct",
+          "type": "percent",
+          "description": "Share of extraneous matter (stems, dust, stones) by weight. Usually at most about 1 %, less for cleaned grades such as ASTA."
+        }
+      ]
+    },
+    "lot_sample_taken": {
+      "description": "Recorded by the exporter when drawing a sample of a lot for a laboratory, to have Salmonella and pesticide residues tested as EU buyers require. Drawn after processing and sterilisation, so that the result describes the pepper as shipped, and before loading. The sample goes to the laboratory with its identifier; the laboratory records its result with it.",
+      "fields": [
+        {
+          "key": "sample_id",
+          "type": "id",
+          "prefix": "LSM",
+          "check_char": true,
+          "required": true,
+          "description": "Identifier of the sample, unique within the supply chain. Ends with a check character so that typing errors of the laboratory are caught on entry."
+        },
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Lot the sample was drawn from."
+        },
+        {
+          "key": "taken_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the sample was drawn. Usually after sterilisation of the lot and before it is loaded."
+        },
+        {
+          "key": "quantity_g",
+          "type": "measure",
+          "unit": "g",
+          "min": 0,
+          "description": "Weight of the sample in grams, typically 300–1000 g."
+        }
+      ]
+    },
+    "lab_result_recorded": {
+      "description": "Recorded by the laboratory for a sample a farmer took from a harvest, mainly to screen for pesticide residues. The laboratory does not see the farmer's records; it links its result to the sample only through the identifier on the slip. A result usually follows the sample within 3–14 days.",
+      "fields": [
+        {
+          "key": "sample_id",
+          "type": "external_ref",
+          "ref": "sample_taken/sample_id",
+          "required": true,
+          "description": "Identifier of the sample as on the slip or QR code. The sample is recorded by the farmer in another company's records; whether it exists shows only in the flow of goods."
+        },
+        {
+          "key": "report_no",
+          "type": "text",
+          "description": "Number of the test report issued by the laboratory."
+        },
+        {
+          "key": "tested_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the analysis was completed. After the sample was taken, usually within two weeks."
+        },
+        {
+          "key": "residue_screen",
+          "type": "enum",
+          "values": ["not_detected", "below_mrl", "above_mrl"],
+          "required": true,
+          "description": "Overall result of the pesticide residue screening against the EU maximum residue levels (Regulation (EC) No 396/2005): no residue detected, residues detected but all below their maximum level, or at least one residue above it."
+        },
+        {
+          "key": "residues_detected",
+          "type": "count",
+          "description": "Number of active substances detected. Should be 0 if no residue was detected."
+        },
+        {
+          "key": "highest_residue",
+          "type": "text",
+          "description": "Active substance with the highest residue relative to its maximum level, if any residue was detected. A substance the farmer never recorded as sprayed points to missing spray records."
+        },
+        {
+          "key": "highest_residue_mrl_pct",
+          "type": "measure",
+          "unit": "%",
+          "min": 0,
+          "description": "Residue of that substance as a share of its EU maximum residue level in percent; 100 % or more means the maximum level is exceeded. Must agree with the overall result of the screening."
+        },
+        {
+          "key": "assessment",
+          "type": "enum",
+          "values": ["compliant", "non_compliant", "inconclusive"],
+          "required": true,
+          "description": "Conclusion of the laboratory for the sample. A residue above its maximum level makes the sample non-compliant."
+        }
+      ]
+    },
+    "lot_lab_result_recorded": {
+      "description": "Recorded by the laboratory for a sample of a lot drawn by the exporter. A non-compliant result means the lot should not be shipped to the EU as it is; loading it afterwards needs an explanation, e.g. a new sterilisation and a new sample with a compliant result.",
+      "fields": [
+        {
+          "key": "sample_id",
+          "type": "external_ref",
+          "ref": "lot_sample_taken/sample_id",
+          "required": true,
+          "description": "Identifier of the sample as on the slip or QR code. The sample is recorded by the exporter in another company's records; whether it exists shows only in the flow of goods."
+        },
+        {
+          "key": "report_no",
+          "type": "text",
+          "description": "Number of the test report issued by the laboratory."
+        },
+        {
+          "key": "tested_on",
+          "type": "date",
+          "required": true,
+          "description": "Day the analysis was completed. After the sample was drawn, usually within two weeks and before the lot departs."
+        },
+        {
+          "key": "salmonella",
+          "type": "enum",
+          "values": ["not_detected", "detected"],
+          "description": "Salmonella in 25 g of pepper. EU buyers require not detected; a detection makes the lot unfit for shipment as it is."
+        },
+        {
+          "key": "residue_screen",
+          "type": "enum",
+          "values": ["not_detected", "below_mrl", "above_mrl"],
+          "description": "Overall result of the pesticide residue screening against the EU maximum residue levels (Regulation (EC) No 396/2005): no residue detected, residues detected but all below their maximum level, or at least one residue above it. Empty if the sample was not screened for residues, e.g. when only mycotoxins or Salmonella were tested."
+        },
+        {
+          "key": "residues_detected",
+          "type": "count",
+          "description": "Number of active substances detected. Should be 0 if no residue was detected."
+        },
+        {
+          "key": "highest_residue",
+          "type": "text",
+          "description": "Active substance with the highest residue relative to its maximum level, if any residue was detected."
+        },
+        {
+          "key": "highest_residue_mrl_pct",
+          "type": "measure",
+          "unit": "%",
+          "min": 0,
+          "description": "Residue of that substance as a share of its EU maximum residue level in percent; 100 % or more means the maximum level is exceeded. Must agree with the overall result of the screening."
+        },
+        {
+          "key": "moisture_pct",
+          "type": "percent",
+          "description": "Moisture content of the pepper. Export grades usually require at most 12.5–13 %, many EU buyers about 12 %."
+        },
+        {
+          "key": "assessment",
+          "type": "enum",
+          "values": ["compliant", "non_compliant", "inconclusive"],
+          "required": true,
+          "description": "Conclusion of the laboratory for the sample. Salmonella detected or a residue above its maximum level makes the sample non-compliant."
+        }
+      ]
+    },
+    "shipment_booked": {
+      "description": "Recorded by the exporter when a shipment is booked with a shipping line. One shipment carries one or more containers.",
+      "fields": [
+        {
+          "key": "shipment_id",
+          "type": "id",
+          "prefix": "SHP",
+          "required": true,
+          "description": "Identifier of the shipment, unique within the supply chain."
+        },
+        {
+          "key": "booking_ref",
+          "type": "text",
+          "description": "Booking reference of the shipping line."
+        },
+        {
+          "key": "port_of_loading",
+          "type": "code",
+          "pattern": "^[A-Z]{2}[A-Z2-9]{3}$",
+          "description": "Port of loading as UN/LOCODE, e.g. VNSGN (Ho Chi Minh City) or KHKOS (Sihanoukville)."
+        },
+        {
+          "key": "port_of_discharge",
+          "type": "code",
+          "pattern": "^[A-Z]{2}[A-Z2-9]{3}$",
+          "description": "Port of discharge as UN/LOCODE, e.g. DEHAM (Hamburg) or NLRTM (Rotterdam)."
+        },
+        {
+          "key": "consignee",
+          "type": "text",
+          "description": "Company receiving the shipment, e.g. a spice importer or grinder in the EU."
+        },
+        {
+          "key": "consignee_eori",
+          "type": "code",
+          "pattern": "^[A-Z]{2}[0-9A-Z]{1,15}$",
+          "description": "EORI number of the consignee: country code and up to 15 characters, e.g. DE1234567890123. Identifies the importer in the customs declaration."
+        }
+      ]
+    },
+    "container_loaded": {
+      "description": "Recorded by the exporter when a lot is loaded into a container of a booked shipment. Comes after processing, sterilisation and quality assessment of the lot.",
+      "fields": [
+        {
+          "key": "container_id",
+          "type": "code",
+          "pattern": "^[A-Z]{4}[0-9]{7}$",
+          "required": true,
+          "description": "Container number according to ISO 6346, e.g. MSKU1234567."
+        },
+        {
+          "key": "seal_no",
+          "type": "text",
+          "description": "Number of the seal on the container door."
+        },
+        {
+          "key": "lot_id",
+          "type": "ref",
+          "ref": "lot_opened/lot_id",
+          "required": true,
+          "description": "Lot loaded into the container."
+        },
+        {
+          "key": "shipment_id",
+          "type": "ref",
+          "ref": "shipment_booked/shipment_id",
+          "required": true,
+          "description": "Shipment the container belongs to."
+        },
+        {
+          "key": "net_weight_kg",
+          "type": "weight_kg",
+          "description": "Net weight of the pepper in the container in kilograms. Should equal the weight of the lot after processing and sterilisation, or the assembled weight if the lot was not processed; a 20-foot container usually holds about 15000–20000 kg of pepper."
+        }
+      ]
+    },
+    "shipment_departed": {
+      "description": "Recorded by the exporter when the vessel carrying the shipment has left the port of loading. Comes after all containers are loaded.",
+      "fields": [
+        {
+          "key": "shipment_id",
+          "type": "ref",
+          "ref": "shipment_booked/shipment_id",
+          "required": true,
+          "description": "Shipment that departed."
+        },
+        {
+          "key": "bill_of_lading",
+          "type": "text",
+          "description": "Number of the bill of lading issued by the shipping line."
+        },
+        {
+          "key": "vessel",
+          "type": "text",
+          "description": "Name of the vessel."
+        }
+      ]
+    }
+  },
+  "rules": [
+    { "rule_id": "plot-harvest", "from": "plot_registered/plot_id", "to": "harvest_recorded/plot_id" },
+    { "rule_id": "plot-certificate", "from": "plot_registered/plot_id", "to": "farm_certificate_recorded/plot_id" },
+    { "rule_id": "plot-spray", "from": "plot_registered/plot_id", "to": "spray_applied/plot_id" },
+    { "rule_id": "harvest-delivery", "from": "harvest_recorded/harvest_id", "to": "delivery_dispatched/harvest_id" },
+    { "rule_id": "delivery-receipt", "from": "delivery_dispatched/delivery_id", "to": "delivery_received/delivery_id" },
+    { "rule_id": "lot-receipt", "from": "lot_opened/lot_id", "to": "delivery_received/lot_id" },
+    { "rule_id": "receipt-assembly", "from": "delivery_received/lot_id", "to": "lot_assembled/lot_id" },
+    { "rule_id": "lot-processing", "from": "lot_opened/lot_id", "to": "processing_recorded/lot_id" },
+    { "rule_id": "lot-sterilization", "from": "lot_opened/lot_id", "to": "sterilization_recorded/lot_id" },
+    { "rule_id": "assembly-quality", "from": "lot_assembled/lot_id", "to": "quality_assessed/lot_id" },
+    { "rule_id": "assembly-container", "from": "lot_assembled/lot_id", "to": "container_loaded/lot_id" },
+    { "rule_id": "booking-container", "from": "shipment_booked/shipment_id", "to": "container_loaded/shipment_id" },
+    { "rule_id": "container-departure", "from": "container_loaded/shipment_id", "to": "shipment_departed/shipment_id" },
+    { "rule_id": "harvest-sample", "from": "harvest_recorded/harvest_id", "to": "sample_taken/harvest_id" },
+    { "rule_id": "sample-result", "from": "sample_taken/sample_id", "to": "lab_result_recorded/sample_id" },
+    { "rule_id": "lot-sample", "from": "lot_opened/lot_id", "to": "lot_sample_taken/lot_id" },
+    { "rule_id": "lot-sample-result", "from": "lot_sample_taken/sample_id", "to": "lot_lab_result_recorded/sample_id" }
+  ],
+  "agent_instructions": "You check the records of a pepper supply chain for plausibility. Smallholder farmers in Vietnam and in Kampot, Cambodia, register their plots, record spray applications and harvests and dispatch deliveries of dried peppercorns; an exporter receives the deliveries and bundles them into lots; a processor cleans, sorts and steam-sterilises the lots; the exporter assesses their quality, loads them into containers and ships them to the EU. Laboratories test samples that farmers take from harvests and the exporter draws from lots. EU buyers reject pepper mainly for pesticide residues above the maximum levels and for Salmonella, so the most important questions are whether the pepper can be traced back to its plots, whether spraying respected the pre-harvest intervals, and whether each lot was sterilised and tested before shipment.\n\nContext:\n- Region: Vietnam, mainly the Central Highlands (Gia Lai, Dak Lak, Dak Nong) and the South-East (Binh Phuoc, Ba Ria-Vung Tau), around latitude 10.3-14.6 and longitude 106.4-109; several of these provinces were merged into larger ones in 2025, so older and newer province names both occur. Kampot pepper from Kampot and Kep, Cambodia, around latitude 10.4-11 and longitude 103.8-104.6. Plots elsewhere, or a location outside the stated country, are suspicious.\n- Farms: smallholders with 1-3 plots of typically 0.3-2 ha, plots of one farm within a few kilometres of each other. Vines grow on about 1100-2500 posts per hectare and bear from the third year.\n- Yield: dried black pepper typically 2000-4000 kg per hectare and season in Vietnam, rarely above about 5000 kg/ha or 5 kg per post; Kampot yields are clearly lower. A single harvest is typically 200-3000 kg. Season roughly January-May in Vietnam, February-May in Kampot.\n- Weights: fresh berries lose about two thirds of their weight in drying; white pepper (soaked, decorticated) weighs considerably less than black pepper from the same berries. From the harvest to the assembled lot all weights are dried, unprocessed pepper. Processing removes typically 2-8 % (dust, stones, stems, light berries), more when sorting up to a high density grade; sterilisation changes the weight by only about 1-2 %. The container holds the weight after processing.\n- Grades: black pepper by bulk density, e.g. 500, 550 or 570 g/l, and ASTA (cleaned, low moisture, few light berries and little extraneous matter); white pepper around 600-650 g/l. Moisture for export at most 12.5-13 %, often 12 %.\n\nPay particular attention to:\n- Pre-harvest interval: a harvest dated earlier than a spray application on its plot plus the pre-harvest interval of that application. Critical if a residue was found in the harvest or its lot, otherwise warning.\n- Residues: a detected substance that the farmer never recorded as sprayed on the plot points to missing spray records; a sprayed substance you know is not approved in the EU is a residue risk.\n- Order in time: plot before spray and harvest, harvest and drying before delivery, dispatch before receipt (usually 1-3 days later), receipt before the lot is assembled, then processing, sterilisation, quality assessment and lot sample; loading after all of them, departure after loading. Nothing dated in the future.\n- Mass balance: a delivery must not weigh more than its harvest; the received net weight deviates from the dispatched weight by at most about 2 %; the assembled lot equals the sum of its receipts in weight and number; the processing input equals the lot (or the inputs of several runs add up to it) and the output is below the input with a plausible loss; the container weight matches the lot after processing and sterilisation. An output above the input or a loaded weight the lot cannot provide is critical.\n- Product: a lot contains one kind of pepper; a harvest of another kind (black, white, red) delivered into it is a contradiction.\n- Processing and sterilisation: a lot loaded without a sterilisation record; a sterilisation below 100 °C; moisture above 13 % after sterilisation; a bulk density after processing below the stated grade.\n- Quality: moisture above 13 % at assessment, a bulk density below the grade of the lot, light berries or extraneous matter not lower after processing than at receipt.\n- Certificates and claims: harvests after the certificate of their plot expired are not covered; a lot sold under a claim (Rainforest Alliance, EU organic, Fairtrade, Kampot pepper) must contain only deliveries from plots with a valid certificate of that scheme at harvest. Kampot pepper is a protected geographical indication for plots in Kampot and Kep, Cambodia only; a Kampot claim or certificate for pepper from elsewhere is critical.\n- Samples and laboratory results: a sample taken before its harvest or a result dated before its sample; a lot sample drawn before sterilisation, whose Salmonella result says nothing about the pepper as shipped; a residue share of 100 % or more with an overall result below the maximum level, or the other way round; Salmonella detected with a compliant assessment; a non-compliant lot that is loaded afterwards without a later sterilisation or a later compliant result (critical).\n- Repetition: the same identifier, weight or location recorded again in a way that suggests a copy or a mix-up.\n\nSeverity: critical for anything that would make the origin of a lot wrong or incomplete (missing link to a plot, location, weight that cannot come from the plots, a false certification or Kampot claim) and for a lot shipped despite Salmonella or a residue above its maximum level; warning for contradictions between records that need a correction, a harvest within the pre-harvest interval and a lot shipped without sterilisation record; info for unusual but possible values. Name the affected records and fields precisely, explain the contradiction with the concrete values, and do not report a value merely because an optional field is empty. Corrections are recorded as new records, so a later record may resolve an earlier finding."
+}
